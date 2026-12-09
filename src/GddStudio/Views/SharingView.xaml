@@ -1,0 +1,67 @@
+<UserControl x:Class="GddStudio.Views.SharingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="36,28,36,36" MaxWidth="860" HorizontalAlignment="Left">
+            <TextBlock Text="Team sharing" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource PageSubtitle}"
+                       Text="This computer holds the team's document library. Turn sharing on and collaborators on the same network can read every document in their web browser — nothing to install." />
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox IsChecked="{Binding SharingEnabled}" FontWeight="SemiBold"
+                              Content="Share the library on the local network (read-only)" />
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <TextBlock Text="Port" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <TextBox Text="{Binding Port}" Width="90" />
+                        <TextBlock Text="Change it if another program already uses this port." VerticalAlignment="Center"
+                                   Margin="12,0,0,0" Foreground="{StaticResource MutedBrush}" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding ShareStatus}" TextWrapping="Wrap" Margin="0,18,0,6" />
+                    <ItemsControl ItemsSource="{Binding ShareUrls}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,4">
+                                    <Button DockPanel.Dock="Right" Content="Copy" MinWidth="70" Margin="8,0,0,0"
+                                            Command="{Binding DataContext.CopyUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                    <Button DockPanel.Dock="Right" Content="Open" MinWidth="70"
+                                            Command="{Binding DataContext.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                    <TextBox Text="{Binding Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" VerticalContentAlignment="Center" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Background="#FFFFF8E6" CornerRadius="6" Padding="12,10" Margin="0,16,0,0">
+                        <TextBlock TextWrapping="Wrap">
+                            <Run Text="Who can see the documents?" FontWeight="SemiBold" />
+                            <Run Text="Anyone on your local network who can reach this computer, while sharing is on. Nobody can modify documents from the browser. If collaborators cannot connect, make sure the installer's “Local network sharing” option was selected (it adds a Windows Firewall rule for your private and domain networks)." />
+                        </TextBlock>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" Margin="0,28,0,10" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Your name" FontWeight="SemiBold" />
+                    <TextBlock Text="Used as the author of the documents you create." Foreground="{StaticResource MutedBrush}" Margin="0,2,0,6" />
+                    <TextBox Text="{Binding Author}" Width="320" HorizontalAlignment="Left" />
+
+                    <TextBlock Text="Library database" FontWeight="SemiBold" Margin="0,20,0,0" />
+                    <TextBlock Text="All projects and documents live in this single file. Back it up with your other project files. Uninstalling GDD Studio keeps it."
+                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,6" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Show in Explorer" Margin="8,0,0,0"
+                                Command="{Binding ShowLibraryFileCommand}" />
+                        <TextBox Text="{Binding LibraryPath, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas"
+                                 VerticalContentAlignment="Center" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

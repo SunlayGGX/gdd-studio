@@ -1,0 +1,28 @@
+<Window x:Class="GddStudio.Views.NewProjectWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="New project" Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="White"
+        FocusManager.FocusedElement="{Binding ElementName=NameBox}">
+    <StackPanel Margin="28,24">
+        <TextBlock Text="New project" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="A project groups every document of one game." Style="{StaticResource PageSubtitle}" />
+
+        <TextBlock Text="Game title" Style="{StaticResource FieldLabel}" />
+        <TextBox x:Name="NameBox" Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Text="Genre" Style="{StaticResource FieldLabel}" />
+        <TextBox Text="{Binding Genre}" />
+        <TextBlock Text="Platforms" Style="{StaticResource FieldLabel}" />
+        <TextBox Text="{Binding Platforms}" />
+        <TextBlock Text="Description" Style="{StaticResource FieldLabel}" />
+        <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" Height="90"
+                 VerticalScrollBarVisibility="Auto" SpellCheck.IsEnabled="True" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+            <Button Content="Cancel" IsCancel="True" MinWidth="96" Margin="0,0,8,0" />
+            <Button Content="Create project" IsDefault="True" MinWidth="120" Click="OnCreate"
+                    Style="{StaticResource PrimaryButton}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

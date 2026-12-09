@@ -1,0 +1,82 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
+
+  <!-- UpgradeCode must never change: it is how new versions find and replace old ones. -->
+  <Package Name="GDD Studio" Manufacturer="DheTools" Version="$(Version)"
+           UpgradeCode="6F1E6A52-3C0B-4C7B-9C8F-6B2D0F4E91A7" Scope="perMachine" Compressed="yes">
+
+    <SummaryInformation Description="GDD Studio Setup" Manufacturer="DheTools" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed. Setup will now exit." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Programs and Features / Installed apps entry -->
+    <Icon Id="AppIcon.ico" SourceFile="..\src\GddStudio\Assets\AppIcon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://sunlayggx.github.io/DheToolsPublic/" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/SunlayGGX/DheToolsPublic" />
+    <Property Id="ARPCOMMENTS" Value="Game design document studio" />
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" />
+
+    <UIRef Id="GddStudioUI" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+    <WixVariable Id="WixUIBannerBmp" Value="Banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="Dialog.bmp" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch GDD Studio" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#GddStudioExe]" />
+    <CustomAction Id="LaunchApplication" DllEntry="WixShellExec" Impersonate="yes"
+                  BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="GDD Studio" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuFolder" Name="GDD Studio" />
+    </StandardDirectory>
+
+    <Feature Id="Application" Title="GDD Studio" Level="1" AllowAbsent="no" Display="expand"
+             Description="The GDD Studio application." ConfigurableDirectory="INSTALLFOLDER">
+      <Component Directory="INSTALLFOLDER">
+        <File Id="GddStudioExe" Source="$(PublishDir)GddStudio.exe" KeyPath="yes" />
+      </Component>
+      <Files Directory="INSTALLFOLDER" Include="$(PublishDir)**">
+        <Exclude Files="$(PublishDir)GddStudio.exe" />
+        <Exclude Files="$(PublishDir)**.pdb" />
+      </Files>
+
+      <Feature Id="StartMenuShortcuts" Title="Start menu shortcuts" Level="1"
+               Description="Adds GDD Studio and its uninstaller to the Start menu.">
+        <Component Id="StartMenuShortcuts" Directory="AppMenuFolder">
+          <Shortcut Id="StartMenuShortcut" Name="GDD Studio" Description="Write and share game design documents"
+                    Target="[INSTALLFOLDER]GddStudio.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+          <Shortcut Id="UninstallShortcut" Name="Uninstall GDD Studio" Description="Removes GDD Studio from this computer"
+                    Target="[System64Folder]msiexec.exe" Arguments="/x [ProductCode]" />
+          <RemoveFolder Id="RemoveAppMenuFolder" On="uninstall" />
+          <!-- HKCU keypath: shortcut folders count as per-user locations for Windows Installer (ICE38/ICE57). -->
+          <RegistryValue Root="HKCU" Key="Software\DheTools\GDD Studio" Name="StartMenuShortcuts" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Feature>
+
+      <Feature Id="DesktopShortcut" Title="Desktop shortcut" Level="1"
+               Description="Adds a GDD Studio shortcut to the desktop.">
+        <Component Id="DesktopShortcut" Directory="DesktopFolder">
+          <Shortcut Id="DesktopShortcut" Name="GDD Studio" Description="Write and share game design documents"
+                    Target="[INSTALLFOLDER]GddStudio.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+          <RegistryValue Root="HKCU" Key="Software\DheTools\GDD Studio" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Feature>
+
+      <Feature Id="NetworkSharing" Title="Local network sharing" Level="1"
+               Description="Adds a Windows Firewall rule so collaborators on your private or domain network can view the documents you share. Sharing itself stays off until you turn it on in the app.">
+        <Component Id="FirewallRules" Directory="INSTALLFOLDER">
+          <fw:FirewallException Id="FirewallPrivate" Name="GDD Studio (local network viewing)" Program="[#GddStudioExe]"
+                                Protocol="tcp" Scope="localSubnet" Profile="private" IgnoreFailure="yes" />
+          <fw:FirewallException Id="FirewallDomain" Name="GDD Studio (local network viewing, domain)" Program="[#GddStudioExe]"
+                                Protocol="tcp" Scope="localSubnet" Profile="domain" IgnoreFailure="yes" />
+          <RegistryValue Root="HKMU" Key="Software\DheTools\GDD Studio" Name="NetworkSharing" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Feature>
+    </Feature>
+  </Package>
+</Wix>

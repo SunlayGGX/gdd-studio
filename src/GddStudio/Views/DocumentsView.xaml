@@ -1,0 +1,70 @@
+<UserControl x:Class="GddStudio.Views.DocumentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="36,28,36,28">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Style="{StaticResource PageTitle}">
+                <Run Text="Documents" /> <Run Text="·" Foreground="{StaticResource MutedBrush}" />
+                <Run Text="{Binding SelectedProject.Name, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" />
+            </TextBlock>
+            <TextBlock Style="{StaticResource PageSubtitle}" Text="Every document of the project, in one place. Double-click to open." />
+
+            <DockPanel Margin="0,0,0,14">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Open" MinWidth="80" Margin="0,0,8,0" Command="{Binding OpenDocumentCommand}" />
+                    <Button Content="Delete" MinWidth="80" Margin="0,0,8,0" Command="{Binding DeleteDocumentCommand}" />
+                    <Button Content="New document…" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding NavigateCommand}" CommandParameter="Templates" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" Foreground="{StaticResource MutedBrush}" Margin="0,0,8,0" />
+                    <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" Width="280"
+                             ToolTip="Search titles and text" />
+                    <ComboBox ItemsSource="{Binding StageFilters}" DisplayMemberPath="Name" SelectedValuePath="Key"
+                              SelectedValue="{Binding StageFilter}" Width="180" Margin="10,0,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </StackPanel>
+
+        <Grid>
+            <DataGrid ItemsSource="{Binding Documents}" SelectedItem="{Binding SelectedDocument}"
+                      AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal" CanUserAddRows="False" CanUserResizeRows="False">
+                <DataGrid.InputBindings>
+                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenDocumentCommand}" />
+                    <KeyBinding Key="Enter" Command="{Binding OpenDocumentCommand}" />
+                    <KeyBinding Key="Delete" Command="{Binding DeleteDocumentCommand}" />
+                </DataGrid.InputBindings>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="2*" FontWeight="SemiBold" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="1.4*" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="Stage" Binding="{Binding StageName}" Width="*" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTemplateColumn Header="Status" Width="110" SortMemberPath="StatusText">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource StatusChip}" Margin="4,0">
+                                    <TextBlock Text="{Binding StatusText}" />
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Author" Binding="{Binding Author}" Width="*" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="Updated" Binding="{Binding Updated}" Width="140" ElementStyle="{StaticResource CellText}" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                       Text="No documents here yet. Start one from the Pipeline or Templates page.">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Documents.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </DockPanel>
+</UserControl>

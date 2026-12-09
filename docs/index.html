@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GDD Studio — game design documents, from concept to post-launch</title>
+  <meta name="description" content="GDD Studio is a free Windows app to write, organise and share game design documents: production pipeline guide, 22 templates, guided forms, a built-in editor and a read-only team library on your local network.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <style>
+    :root { --ink:#1f1f24; --muted:#62626e; --line:#e4e4ea; --accent:#5b5fef; --accent2:#8b5cf6; --bg:#f7f7fa; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:#fff; }
+    a { color:var(--accent); }
+    .wrap { max-width:1120px; margin:0 auto; padding:0 28px; }
+    nav { display:flex; align-items:center; gap:12px; padding:18px 0; }
+    nav img { width:32px; height:32px; }
+    nav b { font-size:18px; }
+    nav .links { margin-left:auto; display:flex; gap:22px; }
+    nav .links a { color:var(--muted); text-decoration:none; font-size:15px; }
+    nav .links a:hover { color:var(--ink); }
+
+    .hero { text-align:center; padding:56px 0 24px; }
+    .hero img.mark { width:96px; height:96px; }
+    .hero h1 { font-size:52px; line-height:1.1; margin:18px 0 12px; letter-spacing:-0.02em; }
+    .hero p.lead { font-size:20px; color:var(--muted); max-width:720px; margin:0 auto 30px; }
+    .button { display:inline-flex; align-items:center; gap:10px; padding:14px 28px; border-radius:10px; font-weight:600; font-size:17px;
+              text-decoration:none; color:#fff; background:linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow:0 8px 24px rgba(91,95,239,.28); }
+    .button:hover { filter:brightness(1.06); }
+    .button svg { width:20px; height:20px; }
+    .meta { margin-top:14px; color:var(--muted); font-size:14px; }
+    .shot { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:12px; box-shadow:0 24px 60px rgba(31,31,36,.14); }
+    .hero .shot { margin:48px auto 0; }
+
+    section { padding:72px 0; }
+    section.alt { background:var(--bg); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    h2 { font-size:34px; letter-spacing:-0.01em; margin:0 0 10px; }
+    .sub { color:var(--muted); font-size:18px; margin:0 0 36px; max-width:760px; }
+    .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px 22px 18px; }
+    .card h3 { margin:0 0 6px; font-size:18px; }
+    .card p { margin:0; color:var(--muted); font-size:15px; }
+    .icon { width:38px; height:38px; border-radius:10px; display:grid; place-items:center; background:#eeeffe; color:var(--accent); margin-bottom:12px; font-weight:700; }
+
+    .stages { display:grid; grid-template-columns:repeat(7, 1fr); gap:10px; counter-reset:stage; }
+    .stage { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 12px; font-size:14px; }
+    .stage b { display:block; font-size:15px; margin-bottom:4px; }
+    .stage b::before { counter-increment:stage; content:counter(stage); display:inline-grid; place-items:center; width:22px; height:22px;
+                       border-radius:50%; background:#eeeffe; color:var(--accent); font-size:12px; margin-right:6px; }
+    .stage span { color:var(--muted); }
+
+    .split { display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:center; margin-bottom:64px; }
+    .split:last-child { margin-bottom:0; }
+    .split h3 { font-size:24px; margin:0 0 8px; }
+    .split p { color:var(--muted); margin:0 0 10px; }
+    .split ul { color:var(--muted); padding-left:20px; margin:0; }
+
+    .steps { counter-reset:step; list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; }
+    .steps li { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; }
+    .steps li::before { counter-increment:step; content:counter(step); display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%;
+                        background:var(--accent); color:#fff; font-weight:700; margin-bottom:10px; }
+    .steps h3 { margin:0 0 6px; font-size:17px; }
+    .steps p { margin:0; color:var(--muted); font-size:15px; }
+    .note { margin-top:24px; background:#fff8e6; border:1px solid #f3e2b3; border-radius:10px; padding:14px 18px; font-size:15px; }
+    code { background:#f0f0f5; padding:1px 6px; border-radius:5px; font-size:14px; }
+
+    .cta { text-align:center; }
+    footer { padding:36px 0 48px; color:var(--muted); font-size:14px; text-align:center; }
+
+    @media (max-width: 900px) {
+      .grid, .steps { grid-template-columns:1fr 1fr; }
+      .stages { grid-template-columns:repeat(2, 1fr); }
+      .split { grid-template-columns:1fr; }
+      .hero h1 { font-size:40px; }
+    }
+    @media (max-width: 600px) { .grid, .steps { grid-template-columns:1fr; } nav .links { display:none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <img src="assets/icon.png" alt="">
+      <b>GDD Studio</b>
+      <div class="links">
+        <a href="#features">Features</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/SunlayGGX/DheToolsPublic">GitHub</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <img class="mark" src="assets/icon.png" alt="GDD Studio icon">
+      <h1>Better game design documents,<br>from concept to post-launch.</h1>
+      <p class="lead">GDD Studio knows the game production pipeline. It tells you which documents each stage needs, gives you
+        industry-standard templates with guided forms, lets you write them in a built-in editor, and shares the whole library with your team.</p>
+      <a class="button" href="https://github.com/SunlayGGX/DheToolsPublic/releases/latest/download/GDDStudio-Setup-x64.msi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+        Download for Windows
+      </a>
+      <div class="meta">Version 1.0.0 · Windows 10 and 11, 64-bit · 59 MB installer · Free and open source (MIT)</div>
+      <img class="shot" src="assets/screens/editor.png" alt="The GDD Studio editor with a High Concept One-Pager">
+    </header>
+  </div>
+
+  <section id="features" class="alt">
+    <div class="wrap">
+      <h2>Everything a design team needs, in one place</h2>
+      <p class="sub">One application and one database for every design document of every game your studio makes.</p>
+      <div class="grid">
+        <div class="card"><div class="icon">1</div><h3>Pipeline guide</h3><p>Seven production stages with their goals and exit gates, and a live checklist of the documents each stage needs, per project.</p></div>
+        <div class="card"><div class="icon">22</div><h3>Industry templates</h3><p>One-pager, pitch, GDD, art bible, TDD, narrative bible, level and feature specs, economy, QA plan, launch plan, post-mortem and more.</p></div>
+        <div class="card"><div class="icon">?</div><h3>Guided forms</h3><p>Each template asks the right questions. Answer what you know; the rest stays in the document as guidance to fill in later.</p></div>
+        <div class="card"><div class="icon">Aa</div><h3>Built-in word processor</h3><p>Headings, fonts, colours, lists, tables, pictures, spell check, undo. Export to Word (RTF), HTML or PDF.</p></div>
+        <div class="card"><div class="icon">&#10003;</div><h3>Review workflow</h3><p>Every document carries its stage, status (Draft, In review, Approved, Obsolete) and author, with search and filters.</p></div>
+        <div class="card"><div class="icon">&#8644;</div><h3>Team library on your network</h3><p>One computer holds the database; collaborators read every document in their web browser, read-only, with nothing to install.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pipeline">
+    <div class="wrap">
+      <h2>It knows how games get made</h2>
+      <p class="sub">For each stage GDD Studio lists what it must achieve, the gate that ends it, and the documents that prove it — and shows which ones your project still misses.</p>
+      <div class="stages">
+        <div class="stage"><b>Concept</b><span>One-pager, pitch, market analysis</span></div>
+        <div class="stage"><b>Pre-production</b><span>GDD, art bible, TDD, narrative, production plan, prototype</span></div>
+        <div class="stage"><b>Production</b><span>Feature specs, levels, characters, UI/UX, audio, economy</span></div>
+        <div class="stage"><b>Alpha</b><span>QA test plan, playtest reports</span></div>
+        <div class="stage"><b>Beta</b><span>Certification checklist, localisation kit</span></div>
+        <div class="stage"><b>Release</b><span>Launch plan</span></div>
+        <div class="stage"><b>Post-launch</b><span>LiveOps roadmap, post-mortem</span></div>
+      </div>
+      <img class="shot" style="margin-top:40px" src="assets/screens/pipeline.png" alt="Pipeline view with document status per stage">
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap">
+      <div class="split">
+        <img class="shot" src="assets/screens/form.png" alt="Guided form for a new document">
+        <div>
+          <h3>Start from questions, not a blank page</h3>
+          <p>Pick a template and GDD Studio asks what a senior producer would ask: the hook, the player fantasy, the core loop, the risks.</p>
+          <ul>
+            <li>Answers become the document's first draft.</li>
+            <li>Lines starting with “- ” become bullet points.</li>
+            <li>Unanswered sections keep their guidance in grey.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="split">
+        <div>
+          <h3>Share with the whole team</h3>
+          <p>Turn on sharing and anyone on your local network opens the library in a browser: documents grouped by project and stage, searchable, always the latest saved version.</p>
+          <ul>
+            <li>Read-only: nobody can change a document from the browser.</li>
+            <li>No account, no cloud: the data stays on your machine.</li>
+            <li>Print-friendly pages for reviews and meetings.</li>
+          </ul>
+        </div>
+        <img class="shot" src="assets/screens/web-viewer.png" alt="A document in the browser team library">
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <p class="sub">A standard Windows installer: choose the folder, pick shortcuts and network sharing, and you are done. No .NET or other runtime to install.</p>
+      <div class="split">
+        <ol class="steps" style="grid-template-columns:1fr">
+          <li><h3>Download and run the installer</h3><p><a href="https://github.com/SunlayGGX/DheToolsPublic/releases/latest/download/GDDStudio-Setup-x64.msi">GDDStudio-Setup-x64.msi</a>, then accept the MIT license.</p></li>
+          <li><h3>Choose the folder and options</h3><p>Install location, Start menu shortcuts, desktop shortcut, and the firewall rule for local network sharing.</p></li>
+          <li><h3>Create your first project</h3><p>Launch GDD Studio from the last page of the wizard, the desktop or the Start menu.</p></li>
+        </ol>
+        <img class="shot" src="assets/screens/installer.png" alt="Installer feature selection page" style="max-width:493px;justify-self:center">
+      </div>
+      <div class="note">
+        <b>Windows SmartScreen:</b> the installer is not code-signed yet, so Windows may say it “protected your PC”. Click <b>More info</b>, then <b>Run anyway</b>.
+        To uninstall, use <b>Settings › Apps › Installed apps</b> or <b>Uninstall GDD Studio</b> in the Start menu. Your documents stay in
+        <code>%LocalAppData%\GDD Studio\library.db</code>.
+      </div>
+    </div>
+  </section>
+
+  <section class="alt cta">
+    <div class="wrap">
+      <h2>Ready to write a better GDD?</h2>
+      <p class="sub" style="margin:0 auto 28px">Free for any studio, any size.</p>
+      <a class="button" href="https://github.com/SunlayGGX/DheToolsPublic/releases/latest/download/GDDStudio-Setup-x64.msi">Download for Windows</a>
+      <div class="meta"><a href="https://github.com/SunlayGGX/DheToolsPublic/releases">All releases</a> · <a href="https://github.com/SunlayGGX/DheToolsPublic/tree/main/GddStudio">Source code</a></div>
+    </div>
+  </section>
+
+  <footer>GDD Studio is part of DheTools · MIT License · © 2026 SunlayGGX</footer>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<Window x:Class="GddStudio.Views.NewDocumentWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="New document" Width="780" Height="820" MinWidth="560" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="White"
+        FocusManager.FocusedElement="{Binding ElementName=TitleBox}">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource SidebarBrush}"
+                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="32,22">
+            <StackPanel>
+                <TextBlock Text="{Binding DocTemplate.StageName, StringFormat='{}{0} · TEMPLATE'}" Style="{StaticResource Caption}" />
+                <TextBlock Text="{Binding DocTemplate.Name}" Style="{StaticResource PageTitle}" Margin="0,4,0,4" />
+                <TextBlock Text="{Binding DocTemplate.Purpose}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                <TextBlock Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0">
+                    <Run Text="Usually written by:" /> <Run Text="{Binding DocTemplate.Owner, Mode=OneWay}" FontWeight="SemiBold" />
+                </TextBlock>
+            </StackPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="32,14">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Cancel" IsCancel="True" MinWidth="96" Margin="0,0,8,0" />
+                    <Button Content="Create document" IsDefault="True" MinWidth="140" Click="OnCreate"
+                            Style="{StaticResource PrimaryButton}" />
+                </StackPanel>
+                <TextBlock Text="You can change everything later in the editor." VerticalAlignment="Center"
+                           Foreground="{StaticResource MutedBrush}" />
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="32,18,32,28">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Document title" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="TitleBox" Text="{Binding DocumentTitle, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Pipeline stage" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding Stages}" DisplayMemberPath="Name" SelectedValuePath="Key"
+                                  SelectedValue="{Binding StageKey}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Author" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding DocumentAuthor}" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Visibility="{Binding HasQuestions, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Guided questions" FontSize="17" FontWeight="SemiBold" Margin="0,26,0,2" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                               Text="Answer what you already know. Empty answers keep their guidance in the document as a placeholder to fill in later. Lines starting with “- ” become bullet points." />
+                    <ItemsControl ItemsSource="{Binding Answers}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,18,0,0">
+                                    <TextBlock FontWeight="SemiBold" FontSize="14">
+                                        <Run Text="{Binding Number, Mode=OneWay}" /><Run Text=". " /><Run Text="{Binding Heading, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Prompt}" TextWrapping="Wrap" Margin="0,2,0,6"
+                                               Foreground="{StaticResource MutedBrush}" />
+                                    <TextBox Text="{Binding Answer, UpdateSourceTrigger=PropertyChanged}"
+                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="220"
+                                             VerticalScrollBarVisibility="Auto" SpellCheck.IsEnabled="True" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

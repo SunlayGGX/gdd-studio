@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>GddStudio</RootNamespace>
+    <AssemblyName>GddStudio</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <LangVersion>latest</LangVersion>
+    <!-- WPF Fluent theme (Application.ThemeMode) is flagged experimental. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+
+    <Version>1.0.0</Version>
+    <Product>GDD Studio</Product>
+    <Company>DheTools</Company>
+    <Copyright>Copyright © 2026 SunlayGGX</Copyright>
+    <Description>Game design document studio: pipeline guide, templates, editor and team library.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Kestrel: serves the read-only team library to browsers on the local network. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\AppIcon.ico" />
+    <Resource Include="Assets\AppIcon.png" />
+  </ItemGroup>
+
+</Project>

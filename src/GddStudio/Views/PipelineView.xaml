@@ -1,0 +1,104 @@
+<UserControl x:Class="GddStudio.Views.PipelineView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding HasProject, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Margin="36,28,36,36" MaxWidth="1200">
+                <TextBlock Style="{StaticResource PageTitle}">
+                    <Run Text="Production pipeline" /> <Run Text="·" Foreground="{StaticResource MutedBrush}" />
+                    <Run Text="{Binding SelectedProject.Name, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="Every stage of making a game: what it must achieve, the gate that ends it, and the documents it needs. Status shows the latest document of each type in this project." />
+
+                <ItemsControl ItemsSource="{Binding Pipeline}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="32" />
+                                        <ColumnDefinition Width="1.2*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="14" Width="28" Height="28">
+                                                <TextBlock Text="{Binding Number}" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Stage.Name}" FontSize="19" FontWeight="SemiBold" Margin="10,0,0,0"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Stage.Summary}" TextWrapping="Wrap" Margin="0,10,0,8" />
+                                        <ItemsControl ItemsSource="{Binding Stage.Goals}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,2">
+                                                        <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="12"
+                                                                   Foreground="{StaticResource AccentBrush}" Margin="0,2,8,0" VerticalAlignment="Top" />
+                                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Border Background="{StaticResource AppBackgroundBrush}" CornerRadius="6" Padding="12,9" Margin="0,12,0,0">
+                                            <TextBlock TextWrapping="Wrap">
+                                                <Run Text="Exit gate — " FontWeight="SemiBold" /><Run Text="{Binding Stage.Gate, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2">
+                                        <DockPanel Margin="0,4,0,6">
+                                            <TextBlock Text="{Binding Progress}" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" />
+                                            <TextBlock Text="DOCUMENTS" Style="{StaticResource Caption}" />
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding Deliverables}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,9">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="96" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel ToolTip="{Binding Template.Purpose}">
+                                                                <TextBlock Text="{Binding Template.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding Template.Owner}" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+                                                            </StackPanel>
+                                                            <Border Grid.Column="1" Style="{StaticResource StatusChip}">
+                                                                <TextBlock Text="{Binding StatusText}" />
+                                                            </Border>
+                                                            <Button Grid.Column="2" Content="{Binding ActionText}" MinWidth="72"
+                                                                    Command="{Binding DataContext.OpenDeliverableCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- First run: nothing to show until a project exists. -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460"
+                    Visibility="{Binding HasProject, Converter={StaticResource Equals}, ConverterParameter=False}">
+            <Image Source="/Assets/AppIcon.png" Width="72" Height="72" />
+            <TextBlock Text="Welcome to GDD Studio" Style="{StaticResource PageTitle}" HorizontalAlignment="Center" Margin="0,18,0,6" />
+            <TextBlock TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                       Text="Create a project for your game. GDD Studio then guides you through every stage of production and the documents each one needs." />
+            <Button Content="Create your first project" Command="{Binding NewProjectCommand}" Style="{StaticResource PrimaryButton}"
+                    HorizontalAlignment="Center" Margin="0,20,0,0" />
+        </StackPanel>
+    </Grid>
+</UserControl>
