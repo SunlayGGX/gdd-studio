@@ -47,7 +47,7 @@ networks only; on a network Windows classes as public, Windows asks before letti
 Requirements: Windows, .NET 10 SDK. WiX and every other dependency come from NuGet.
 
 ```powershell
-.\build.ps1 -Version 1.0.0     # tests, self-contained publish, MSI → artifacts\GDDStudio-Setup-x64.msi
+.\build.ps1 -Version 1.1.0     # tests, self-contained publish, MSI → artifacts\GDDStudio-Setup-x64.msi
 dotnet run --project src\GddStudio      # run from source
 dotnet test GddStudio.sln               # unit tests
 python tools\make-art.py                # regenerate icon, installer bitmaps and web assets (needs Pillow)
