@@ -80,6 +80,7 @@ public partial class TagBox : UserControl
         var tag = Tags.Normalize(Suggestions, typed);
         Input.Clear();
         if (tag.Length > 0 && !_tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) SetTags([.. _tags, tag]);
+        Suggest.IsOpen = false; // the full list would cover the dialog's buttons; typing or Down opens it again
     }
 
     private void Filter()

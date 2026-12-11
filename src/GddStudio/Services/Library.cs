@@ -143,6 +143,23 @@ public sealed class Library
                 """, args);
     }
 
+    /// <summary>Counts the sections still to write of documents saved before 1.1, which have no count yet.</summary>
+    public void FillMissingTodo(Func<byte[]?, int> count)
+    {
+        using var c = Open();
+        var missing = new List<(long Id, byte[]? Content)>();
+        using (var cmd = Command(c, "SELECT id, content FROM documents WHERE todo IS NULL", []))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read()) missing.Add((r.GetInt64(0), r.IsDBNull(1) ? null : (byte[])r[1]));
+        foreach (var (id, content) in missing)
+        {
+            int todo;
+            try { todo = count(content); }
+            catch (Exception) { continue; } // a damaged document must not stop the app from starting
+            Exec(c, "UPDATE documents SET todo=$todo WHERE id=$id", ("$id", id), ("$todo", todo));
+        }
+    }
+
     public void DeleteDocument(long id)
     {
         using var c = Open();

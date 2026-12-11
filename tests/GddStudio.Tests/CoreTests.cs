@@ -183,7 +183,10 @@ public class CoreTests
             var lib = new Library(path);
             var project = Assert.Single(lib.GetProjects());
             Assert.Equal(("Platformer", "PC", "Jump around"), (project.Fact("genre"), project.Fact("platforms"), project.Fact("summary")));
-            Assert.Null(Assert.Single(lib.GetDocuments(1, null)).Todo); // unknown until saved again
+            Assert.Null(Assert.Single(lib.GetDocuments(1, null)).Todo); // unknown until counted
+            lib.FillMissingTodo(_ => 4);
+            Assert.Equal(4, lib.GetDocuments(1, null)[0].Todo);
+            lib.FillMissingTodo(_ => throw new InvalidOperationException()); // counted ones are not read again
 
             lib.UpdateProject(project with { Facts = new Dictionary<string, string> { ["genre"] = "Metroidvania" } });
             Assert.Equal("Metroidvania", new Library(path).GetProjects()[0].Fact("genre")); // migration runs once

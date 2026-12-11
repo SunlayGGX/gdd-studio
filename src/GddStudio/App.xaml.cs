@@ -24,6 +24,7 @@ public partial class App : Application
         try
         {
             library = new Library(Path.Combine(DataFolder, "library.db"));
+            library.FillMissingTodo(content => DocFormat.GuidanceRuns(DocFormat.Load(content)).Count());
         }
         catch (Exception ex)
         {
