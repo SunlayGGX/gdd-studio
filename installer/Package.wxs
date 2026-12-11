@@ -13,8 +13,8 @@
     <!-- Programs and Features / Installed apps entry -->
     <Icon Id="AppIcon.ico" SourceFile="..\src\GddStudio\Assets\AppIcon.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
-    <Property Id="ARPURLINFOABOUT" Value="https://sunlayggx.github.io/DheToolsPublic/" />
-    <Property Id="ARPHELPLINK" Value="https://github.com/SunlayGGX/DheToolsPublic" />
+    <Property Id="ARPURLINFOABOUT" Value="https://sunlayggx.github.io/gdd-studio/" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/SunlayGGX/gdd-studio" />
     <Property Id="ARPCOMMENTS" Value="Game design document studio" />
     <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" />
 

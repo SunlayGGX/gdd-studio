@@ -16,7 +16,7 @@ A Windows desktop app to write, organise and share game design documents.
 - **Team sharing** — the computer holding the library can serve it read-only on the local network; collaborators open
   it in any web browser, nothing to install.
 
-Download page: <https://sunlayggx.github.io/DheToolsPublic/>
+Download page: <https://sunlayggx.github.io/gdd-studio/>
 
 ## Using it
 
