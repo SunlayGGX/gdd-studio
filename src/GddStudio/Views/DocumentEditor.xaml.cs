@@ -38,7 +38,7 @@ public partial class DocumentEditor : UserControl
         ("Blue", Color.FromRgb(0xCF, 0xE3, 0xFF)), ("Pink", Color.FromRgb(0xFF, 0xD3, 0xE6)), ("Grey", Color.FromRgb(0xE4, 0xE4, 0xEA)),
     ];
 
-    private readonly DispatcherTimer _wordCountTimer;
+    private readonly DispatcherTimer _wordCountTimer, _autosaveTimer;
     private GddDocument? _doc;
     private bool _loading, _dirty, _syncing;
 
@@ -46,15 +46,22 @@ public partial class DocumentEditor : UserControl
     {
         InitializeComponent();
         StageBox.ItemsSource = Catalog.Stages;
-        StatusBox.ItemsSource = Catalog.Statuses.Select(st => new { Value = st, Text = Catalog.StatusText(st) }).ToList();
+        StatusBox.ItemsSource = Catalog.Statuses.Select(st => new KeyValuePair<DocStatus, string>(st, Catalog.StatusText(st))).ToList();
         FontFamilyBox.ItemsSource = Fonts.SystemFontFamilies.OrderBy(f => f.Source).ToList();
         FontSizeBox.ItemsSource = FontSizesPt;
 
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, (_, _) => Save(), (_, e) => e.CanExecute = _doc is not null));
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Print, (_, _) => Print(), (_, e) => e.CanExecute = _doc is not null));
+        CommandManager.AddPreviewExecutedHandler(Rtb, (_, e) =>
+        {
+            if (e.Command == ApplicationCommands.Paste) ClearGuidance(); // pasted text replaces the placeholder
+        });
 
         _wordCountTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         _wordCountTimer.Tick += (_, _) => { _wordCountTimer.Stop(); UpdateWordCount(); };
+        // Documents save themselves shortly after the last change, like online editors.
+        _autosaveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        _autosaveTimer.Tick += (_, _) => { _autosaveTimer.Stop(); if (_dirty) Save(quiet: true); };
     }
 
     private MainViewModel Vm => (MainViewModel)DataContext;
@@ -71,10 +78,9 @@ public partial class DocumentEditor : UserControl
         Rtb.IsUndoEnabled = true;
         TemplateRun.Text = doc is null ? "" : Catalog.Template(doc.TemplateKey).Name;
         UpdateWordCount();
-        _loading = false;
         SetDirty(false);
         // Bindings settle after this call; whatever they touch is not a user edit.
-        Dispatcher.BeginInvoke(() => SetDirty(false), DispatcherPriority.ContextIdle);
+        Dispatcher.BeginInvoke(() => { _loading = false; SetDirty(false); }, DispatcherPriority.ContextIdle);
         if (doc is not null)
             Dispatcher.BeginInvoke(() =>
             {
@@ -84,19 +90,18 @@ public partial class DocumentEditor : UserControl
             }, DispatcherPriority.ContextIdle);
     }
 
-    /// <summary>Asks to save unsaved changes. False means the user cancelled.</summary>
+    /// <summary>Saves pending changes before the document closes. False keeps it open (the save failed and the user said so).</summary>
     public bool ConfirmClose()
     {
-        if (!_dirty || _doc is null) return true;
-        var answer = MessageBox.Show(Window.GetWindow(this)!, $"Save changes to “{_doc.Title}”?", "GDD Studio",
-            MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-        if (answer == MessageBoxResult.Cancel) return false;
-        if (answer == MessageBoxResult.Yes) return Save();
-        SetDirty(false);
-        return true;
+        if (!_dirty || _doc is null || Save()) return true;
+        var discard = MessageBox.Show(Window.GetWindow(this)!, $"“{_doc.Title}” could not be saved. Close it and lose the latest changes?",
+            "GDD Studio", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        if (discard) SetDirty(false);
+        return discard;
     }
 
-    private bool Save()
+    /// <param name="quiet">Autosave: a failure shows in the status bar instead of a message box, and is retried at the next change.</param>
+    private bool Save(bool quiet = false)
     {
         if (_doc is null) return false;
         if (string.IsNullOrWhiteSpace(_doc.Title)) _doc.Title = "Untitled document";
@@ -109,8 +114,10 @@ public partial class DocumentEditor : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this)!, $"The document could not be saved:\n\n{ex.Message}", "GDD Studio",
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            if (quiet) SavedText.Text = $"Not saved: {ex.Message}";
+            else
+                MessageBox.Show(Window.GetWindow(this)!, $"The document could not be saved:\n\n{ex.Message}", "GDD Studio",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
         }
     }
@@ -123,12 +130,35 @@ public partial class DocumentEditor : UserControl
     private void SetDirty(bool dirty)
     {
         _dirty = dirty;
-        SavedText.Text = _doc is null ? "" : dirty ? "Unsaved changes" : $"Saved {_doc.Updated}";
+        _autosaveTimer.Stop();
+        if (dirty) _autosaveTimer.Start();
+        SavedText.Text = _doc is null ? "" : dirty ? "Editing…" : $"All changes saved · {_doc.Updated}";
     }
 
     private void OnMetaChanged(object sender, RoutedEventArgs e)
     {
         if (!_loading && _doc is not null) SetDirty(true);
+    }
+
+    /// <summary>Approving a document that still shows template guidance asks first.</summary>
+    private void OnStatusChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || _doc is null) return;
+        var todo = DocFormat.GuidanceRuns(Rtb.Document).Count();
+        if (todo > 0 && e.AddedItems is [KeyValuePair<DocStatus, string> { Key: DocStatus.Approved }]
+            && e.RemovedItems is [KeyValuePair<DocStatus, string> previous])
+        {
+            var sections = todo == 1 ? "1 section still shows" : $"{todo} sections still show";
+            var approve = MessageBox.Show(Window.GetWindow(this)!,
+                $"{sections} the template guidance instead of an answer. Approve “{_doc.Title}” anyway?",
+                "Approve document", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+            if (!approve)
+            {
+                Dispatcher.BeginInvoke(() => StatusBox.SelectedValue = previous.Key);
+                return;
+            }
+        }
+        SetDirty(true);
     }
 
     private void OnTextChanged(object sender, TextChangedEventArgs e)
@@ -144,6 +174,77 @@ public partial class DocumentEditor : UserControl
         var text = new TextRange(Rtb.Document.ContentStart, Rtb.Document.ContentEnd).Text;
         var words = Regex.Matches(text, @"\S+").Count;
         WordCountRun.Text = words == 1 ? "1 word" : $"{words:N0} words";
+        var todo = DocFormat.GuidanceRuns(Rtb.Document).Count();
+        TodoText.Text = todo == 0 ? "Every section is written" : todo == 1 ? "1 section to write" : $"{todo} sections to write";
+        NextButton.Visibility = todo == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // ---------- Guidance (template placeholders) ----------
+
+    /// <summary>The template guidance the selection lies in, if any.</summary>
+    private Run? GuidanceAtSelection()
+    {
+        var sel = Rtb.Selection;
+        return sel.Start.Paragraph?.Inlines.OfType<Run>().FirstOrDefault(r => DocFormat.IsGuidance(r)
+            && r.ElementStart.CompareTo(sel.Start) <= 0 && r.ElementEnd.CompareTo(sel.End) >= 0);
+    }
+
+    /// <summary>
+    /// Replaces the guidance under the selection with plain body text, so what the user types is never grey italic.
+    /// False when the selection is not in guidance.
+    /// </summary>
+    private bool ClearGuidance(string replacement = "")
+    {
+        if (GuidanceAtSelection() is not { Parent: Paragraph paragraph } guidance) return false;
+        var text = new Run(replacement);
+        Rtb.BeginChange();
+        paragraph.Inlines.InsertAfter(guidance, text);
+        paragraph.Inlines.Remove(guidance);
+        Rtb.EndChange();
+        Rtb.CaretPosition = text.ContentEnd;
+        return true;
+    }
+
+    private void OnRtbTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (e.Text.Length > 0 && !char.IsControl(e.Text[0]) && ClearGuidance(e.Text)) e.Handled = true;
+    }
+
+    private void OnRtbKeyDown(object sender, KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Back or Key.Delete when ClearGuidance():
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                ClearGuidance(); // then Enter starts a new paragraph as usual
+                break;
+            case Key.F11:
+                GoToNextGuidance();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    /// <summary>A click in guidance selects all of it, like a placeholder in a word processor.</summary>
+    private void OnRtbMouseUp(object sender, MouseButtonEventArgs e) => Dispatcher.BeginInvoke(() =>
+    {
+        if (Rtb.Selection.IsEmpty && GuidanceAtSelection() is { } guidance) Rtb.Selection.Select(guidance.ContentStart, guidance.ContentEnd);
+    }, DispatcherPriority.Input);
+
+    private void OnNextGuidance(object sender, RoutedEventArgs e) => GoToNextGuidance();
+
+    /// <summary>Selects the next section still showing guidance (after the selection, wrapping around) and scrolls to it.</summary>
+    private void GoToNextGuidance()
+    {
+        var all = DocFormat.GuidanceRuns(Rtb.Document).ToList();
+        if (all.Count == 0) return;
+        var next = all.FirstOrDefault(r => r.ElementStart.CompareTo(Rtb.Selection.End) >= 0) ?? all[0];
+        Rtb.Focus();
+        Rtb.Selection.Select(next.ContentStart, next.ContentEnd);
+        var at = next.ContentStart.GetCharacterRect(LogicalDirection.Forward);
+        Rtb.BringIntoView(new Rect(at.X, Math.Max(0, at.Y - 120), 1, at.Height + 240)); // with its heading and some context
     }
 
     // ---------- Formatting ----------
@@ -299,9 +400,14 @@ public partial class DocumentEditor : UserControl
     private FlowDocument ExportCopy()
     {
         var copy = DocFormat.Load(DocFormat.Save(Rtb.Document));
-        var title = DocFormat.Heading(_doc!.Title, 1);
+        var d = _doc!;
+        var title = DocFormat.Heading(d.Title, 1);
+        var meta = string.Join(" · ", new[] { d.ProjectName, d.TypeName, d.StageName, d.StatusText, d.Author, DateTime.Now.ToString("yyyy-MM-dd") }
+            .Where(s => s.Length > 0));
+        var metaLine = new Paragraph(new Run(meta)) { Foreground = DocFormat.GuidanceBrush, Margin = new Thickness(0, 0, 0, 18) };
         if (copy.Blocks.FirstBlock is { } first) copy.Blocks.InsertBefore(first, title);
         else copy.Blocks.Add(title);
+        copy.Blocks.InsertAfter(title, metaLine);
         return copy;
     }
 

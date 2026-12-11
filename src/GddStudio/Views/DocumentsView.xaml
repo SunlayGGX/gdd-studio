@@ -21,7 +21,9 @@
                     <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" Width="280"
                              ToolTip="Search titles and text" />
                     <ComboBox ItemsSource="{Binding StageFilters}" DisplayMemberPath="Name" SelectedValuePath="Key"
-                              SelectedValue="{Binding StageFilter}" Width="180" Margin="10,0,0,0" />
+                              SelectedValue="{Binding StageFilter}" Width="180" Margin="10,0,0,0" AutomationProperties.Name="Stage filter" />
+                    <ComboBox ItemsSource="{Binding StatusFilters}" DisplayMemberPath="Name" SelectedValuePath="Key"
+                              SelectedValue="{Binding StatusFilter}" Width="150" Margin="10,0,0,0" AutomationProperties.Name="Status filter" />
                 </StackPanel>
             </DockPanel>
         </StackPanel>
@@ -48,6 +50,7 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="To write" Binding="{Binding TodoText}" Width="90" SortMemberPath="Todo" ElementStyle="{StaticResource CellText}" />
                     <DataGridTextColumn Header="Author" Binding="{Binding Author}" Width="*" ElementStyle="{StaticResource CellText}" />
                     <DataGridTextColumn Header="Updated" Binding="{Binding Updated}" Width="140" ElementStyle="{StaticResource CellText}" />
                 </DataGrid.Columns>

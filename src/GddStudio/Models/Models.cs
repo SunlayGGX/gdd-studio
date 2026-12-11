@@ -4,7 +4,12 @@ namespace GddStudio.Models;
 
 public enum DocStatus { Draft, InReview, Approved, Obsolete }
 
-public sealed record Project(long Id, string Name, string Genre, string Platforms, string Description);
+/// <summary>A game. Facts is its fact sheet (see Catalog.Facts), reused by every template that asks for it.</summary>
+public sealed record Project(long Id, string Name, IReadOnlyDictionary<string, string> Facts)
+{
+    /// <summary>A fact sheet value, or the project name for "title"; empty when unknown.</summary>
+    public string Fact(string key) => key == "title" ? Name : Facts.GetValueOrDefault(key, "");
+}
 
 /// <summary>A document of the library. List queries leave <see cref="Content"/> null.</summary>
 public sealed class GddDocument
@@ -18,6 +23,8 @@ public sealed class GddDocument
     public DocStatus Status { get; set; }
     public string Author { get; set; } = "";
     public DateTime UpdatedUtc { get; set; }
+    /// <summary>Sections still showing their template guidance; null for documents not saved since 1.0.</summary>
+    public int? Todo { get; set; }
 
     /// <summary>The editor's FlowDocument, as a XamlPackage (keeps images).</summary>
     public byte[]? Content { get; set; }
@@ -30,6 +37,7 @@ public sealed class GddDocument
     public string StageName => Catalog.Stage(StageKey).Name;
     public string StatusText => Catalog.StatusText(Status);
     public string Updated => UpdatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+    public string TodoText => Todo > 0 ? $"{Todo} to write" : "";
 }
 
 /// <summary>A document a pipeline stage expects, and the project's latest document of that type if any.</summary>

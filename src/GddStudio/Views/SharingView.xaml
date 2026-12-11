@@ -43,25 +43,6 @@
                     </Border>
                 </StackPanel>
             </Border>
-
-            <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" Margin="0,28,0,10" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="Your name" FontWeight="SemiBold" />
-                    <TextBlock Text="Used as the author of the documents you create." Foreground="{StaticResource MutedBrush}" Margin="0,2,0,6" />
-                    <TextBox Text="{Binding Author}" Width="320" HorizontalAlignment="Left" />
-
-                    <TextBlock Text="Library database" FontWeight="SemiBold" Margin="0,20,0,0" />
-                    <TextBlock Text="All projects and documents live in this single file. Back it up with your other project files. Uninstalling GDD Studio keeps it."
-                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,6" />
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Show in Explorer" Margin="8,0,0,0"
-                                Command="{Binding ShowLibraryFileCommand}" />
-                        <TextBox Text="{Binding LibraryPath, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas"
-                                 VerticalContentAlignment="Center" />
-                    </DockPanel>
-                </StackPanel>
-            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -1,0 +1,52 @@
+<UserControl x:Class="GddStudio.Views.TagBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Border x:Name="Frame" Background="White" BorderThickness="1" CornerRadius="4" Padding="4,2" MinHeight="32"
+                Cursor="IBeam" MouseLeftButtonDown="OnFrameClick">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="BorderBrush" Value="#FFC9C9D2" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <!-- Chips are added in code before the input box. -->
+            <WrapPanel x:Name="Panel">
+                <TextBox x:Name="Input" MinWidth="120" Margin="2,3" VerticalAlignment="Center"
+                         PreviewKeyDown="OnInputKeyDown" PreviewTextInput="OnInputText" TextChanged="OnInputChanged"
+                         GotKeyboardFocus="OnInputFocus" AutomationProperties.Name="Add a tag">
+                    <!-- Bare template: the box is drawn by the frame around the chips. -->
+                    <TextBox.Template>
+                        <ControlTemplate TargetType="TextBox">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False" Padding="0"
+                                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                        </ControlTemplate>
+                    </TextBox.Template>
+                </TextBox>
+            </WrapPanel>
+        </Border>
+
+        <Popup x:Name="Suggest" PlacementTarget="{Binding ElementName=Frame}" Placement="Bottom" StaysOpen="True"
+               AllowsTransparency="True" Width="{Binding ActualWidth, ElementName=Frame}">
+            <Border Background="White" BorderBrush="#FFC9C9D2" BorderThickness="1" CornerRadius="4" Margin="0,2,0,8">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.15" />
+                </Border.Effect>
+                <!-- Not focusable: keyboard focus stays in the input while the list follows the arrows. -->
+                <ListBox x:Name="List" MaxHeight="240" BorderThickness="0" Focusable="False"
+                         PreviewMouseLeftButtonUp="OnPick">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                            <Setter Property="Focusable" Value="False" />
+                            <Setter Property="Padding" Value="8,4" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

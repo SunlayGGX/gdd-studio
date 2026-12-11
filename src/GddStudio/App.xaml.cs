@@ -37,6 +37,7 @@ public partial class App : Application
         MainWindow = new MainWindow(_viewModel);
         MainWindow.Show();
         _viewModel.RestoreSharing();
+        _ = _viewModel.CheckForUpdatesAtStartupAsync();
     }
 
     protected override void OnExit(ExitEventArgs e)

@@ -2,8 +2,16 @@ using GddStudio.Models;
 
 namespace GddStudio.Knowledge;
 
-/// <summary>One heading of a template. The prompt is asked in the form and kept as guidance when unanswered.</summary>
-public sealed record Section(string Heading, string Prompt);
+/// <summary>
+/// One heading of a template. The prompt is asked in the form and kept as guidance when unanswered.
+/// Facts are the project fact sheet entries that pre-fill the answer.
+/// </summary>
+public sealed record Section(string Heading, string Prompt, string[] Facts);
+
+public enum FactKind { Text, Long, Tags, Choice }
+
+/// <summary>One entry of a project's fact sheet: written once, reused by every template that asks for it.</summary>
+public sealed record Fact(string Key, string Group, string Label, FactKind Kind, string Hint, string[] Suggestions);
 
 public sealed record Template(string Key, string Name, string StageKey, string Owner, string Purpose, Section[] Sections)
 {
@@ -53,37 +61,37 @@ public static class Catalog
         new("onepager", "High Concept One-Pager", "concept", "Creative director",
             "The whole game on one page. Used to align the team and to open every pitch conversation.",
         [
-            S("Title and tagline", "Working title and a one-line hook that makes someone want to play."),
-            S("High concept", "Describe the game in one or two sentences, e.g. \"X meets Y in a Z setting\"."),
-            S("Genre and platforms", "Genre, sub-genre, camera, and the target platforms."),
-            S("Target audience", "Who is the player? Age, tastes, play habits, and games they already love."),
-            S("Player fantasy", "What does the player get to be or do that they can't in real life?"),
-            S("Core loop", "The moment-to-moment actions the player repeats, and why they are rewarding."),
-            S("Unique selling points", "Three features that set this game apart, as bullet points."),
-            S("Comparable titles", "Two or three reference games and what you take from each."),
+            S("Title and tagline", "Working title and a one-line hook that makes someone want to play.", "title", "tagline"),
+            S("High concept", "Describe the game in one or two sentences, e.g. \"X meets Y in a Z setting\".", "summary"),
+            S("Genre and platforms", "Genre, sub-genre, camera, and the target platforms.", "genre", "camera", "modes", "platforms"),
+            S("Target audience", "Who is the player? Age, tastes, play habits, and games they already love.", "audience", "rating"),
+            S("Player fantasy", "What does the player get to be or do that they can't in real life?", "fantasy"),
+            S("Core loop", "The moment-to-moment actions the player repeats, and why they are rewarding.", "coreloop"),
+            S("Unique selling points", "Three features that set this game apart, as bullet points.", "usp"),
+            S("Comparable titles", "Two or three reference games and what you take from each.", "comparables"),
             S("Visual and audio direction", "The look and sound in a few words, with references."),
         ]),
         new("pitch", "Pitch Document", "concept", "Game director and producer",
             "Convinces stakeholders or a publisher to fund the game. Vision plus enough business sense to greenlight it.",
         [
-            S("Vision", "What experience are we creating and why does it matter?"),
-            S("Design pillars", "Three to five principles every design decision must respect."),
-            S("Gameplay overview", "Core loop, key mechanics, and a typical play session."),
-            S("Key features", "The features you will market, ordered by importance."),
-            S("Target market", "Audience, market size, platforms, and price point."),
-            S("Competition and differentiation", "Who else serves this audience and why players will choose us."),
-            S("Business model", "Premium, free-to-play, subscription, DLC: how the game earns money."),
-            S("Scope, team and budget", "Estimated team size, duration, and budget range."),
+            S("Vision", "What experience are we creating and why does it matter?", "summary"),
+            S("Design pillars", "Three to five principles every design decision must respect.", "pillars"),
+            S("Gameplay overview", "Core loop, key mechanics, and a typical play session.", "coreloop"),
+            S("Key features", "The features you will market, ordered by importance.", "usp"),
+            S("Target market", "Audience, market size, platforms, and price point.", "audience", "platforms", "rating"),
+            S("Competition and differentiation", "Who else serves this audience and why players will choose us.", "comparables"),
+            S("Business model", "Premium, free-to-play, subscription, DLC: how the game earns money.", "business", "price"),
+            S("Scope, team and budget", "Estimated team size, duration, and budget range.", "team", "budget", "release"),
             S("Risks and mitigations", "The biggest creative, technical and market risks and how to reduce them."),
             S("Why us, why now", "What makes this team and this moment right for this game."),
         ]),
         new("market", "Competitive and Market Analysis", "concept", "Producer / business development",
             "Grounds the concept in reality: who plays this kind of game, what already exists and where the gap is.",
         [
-            S("Market segment", "Genre, platform and region trends relevant to this game."),
-            S("Audience personas", "Two or three player personas with motivations and habits."),
-            S("Competitor analysis", "Key competitors with their strengths, weaknesses, sales and reviews."),
-            S("Pricing and business models", "How comparable games are priced and monetised."),
+            S("Market segment", "Genre, platform and region trends relevant to this game.", "genre", "platforms"),
+            S("Audience personas", "Two or three player personas with motivations and habits.", "audience"),
+            S("Competitor analysis", "Key competitors with their strengths, weaknesses, sales and reviews.", "comparables"),
+            S("Pricing and business models", "How comparable games are priced and monetised.", "business", "price"),
             S("Opportunity", "The gap or underserved need this game addresses."),
             S("Market risks", "Saturation, timing, platform policy or audience risks."),
         ]),
@@ -92,19 +100,19 @@ public static class Catalog
         new("gdd", "Game Design Document", "preproduction", "Lead game designer",
             "The master reference for what the game is. A living document kept current through production.",
         [
-            S("Overview", "Vision, design pillars, genre, platforms and target audience."),
-            S("Core gameplay", "The core loop, player goals, and what makes moment-to-moment play fun."),
+            S("Overview", "Vision, design pillars, genre, platforms and target audience.", "summary", "pillars", "genre", "platforms", "audience"),
+            S("Core gameplay", "The core loop, player goals, and what makes moment-to-moment play fun.", "coreloop", "fantasy"),
             S("Mechanics and systems", "Each main mechanic and system, with links to detailed feature specs."),
             S("Controls", "Input mapping per platform and how controls feel."),
             S("Progression", "How the player grows: levels, unlocks, skills, difficulty curve."),
-            S("Game world and setting", "Where and when the game happens, and the world's rules."),
+            S("Game world and setting", "Where and when the game happens, and the world's rules.", "setting"),
             S("Story and narrative", "Premise, structure, and how story is delivered (see the narrative bible)."),
             S("Characters", "Playable characters, enemies and NPCs with their gameplay role."),
             S("Levels and content", "List of levels, modes and content with their purpose."),
             S("User interface", "HUD, menus and key screens (see the UI/UX specification)."),
             S("Art and audio direction", "Summary of the visual and audio style (see the art bible and audio design document)."),
-            S("Monetisation", "Business model and in-game economy, if any."),
-            S("Technical constraints", "Engine, performance targets and platform limits that shape design."),
+            S("Monetisation", "Business model and in-game economy, if any.", "business"),
+            S("Technical constraints", "Engine, performance targets and platform limits that shape design.", "engine", "platforms"),
             S("Open questions", "Undecided topics, owners and deadlines."),
         ]),
         new("artbible", "Art Bible / Style Guide", "preproduction", "Art director",
@@ -124,12 +132,12 @@ public static class Catalog
         new("tdd", "Technical Design Document", "preproduction", "Technical director",
             "Explains how the game will be built: technology, architecture, pipelines and budgets.",
         [
-            S("Engine and tools", "Engine, version, languages, middleware and in-house tools."),
-            S("Target platforms and specs", "Minimum and recommended hardware, and platform constraints."),
+            S("Engine and tools", "Engine, version, languages, middleware and in-house tools.", "engine"),
+            S("Target platforms and specs", "Minimum and recommended hardware, and platform constraints.", "platforms"),
             S("Architecture overview", "Main modules, how they communicate, and key design patterns."),
             S("Core systems", "Gameplay framework, physics, AI, animation, save system and others."),
             S("Content pipeline", "How assets go from tools to the build; formats and validation."),
-            S("Networking and online services", "Multiplayer model, backend services, accounts, if any."),
+            S("Networking and online services", "Multiplayer model, backend services, accounts, if any.", "modes"),
             S("Performance budgets", "Frame rate, memory, load times, draw calls and download size targets."),
             S("Third-party SDKs and licences", "Every external dependency and its licence."),
             S("Build, CI and branching", "How builds are produced, tested and versioned."),
@@ -139,7 +147,7 @@ public static class Catalog
             "The single source of truth for story, world and characters so writing stays consistent.",
         [
             S("Premise", "The story in a paragraph: who wants what, and what stands in the way."),
-            S("Themes and tone", "What the story is really about and how it should feel."),
+            S("Themes and tone", "What the story is really about and how it should feel.", "setting"),
             S("World and lore", "History, factions, geography and rules of the world."),
             S("Main characters", "Protagonist, antagonist and key characters with their arcs."),
             S("Story structure", "Acts or chapters with their main beats."),
@@ -152,9 +160,9 @@ public static class Catalog
             "Turns the design into a plan: scope, milestones, team, budget and risks.",
         [
             S("Scope", "What is in, what is out, and what is a stretch goal."),
-            S("Milestones", "Key milestones (vertical slice, alpha, beta, gold) with dates and deliverables."),
-            S("Team and roles", "Team structure, headcount over time, and responsibilities."),
-            S("Budget", "Cost breakdown by department, outsourcing and contingency."),
+            S("Milestones", "Key milestones (vertical slice, alpha, beta, gold) with dates and deliverables.", "release"),
+            S("Team and roles", "Team structure, headcount over time, and responsibilities.", "team"),
+            S("Budget", "Cost breakdown by department, outsourcing and contingency.", "budget"),
             S("Dependencies and outsourcing", "External partners, vendors and their deliverables."),
             S("Risk register", "Risks with probability, impact, owner and mitigation."),
             S("Process and tools", "Methodology, meetings, task tracking and communication tools."),
@@ -218,10 +226,10 @@ public static class Catalog
             S("Screen flow", "Navigation between screens, from boot to gameplay and back."),
             S("Screens", "Each screen with its purpose, elements and actions."),
             S("HUD", "Information shown during play, its priority and position."),
-            S("Input and navigation", "Mouse, keyboard, controller and touch behaviour."),
+            S("Input and navigation", "Mouse, keyboard, controller and touch behaviour.", "platforms"),
             S("Accessibility", "Subtitles, remapping, colour-blind modes, text size and other options."),
             S("Feedback and animation", "Transitions, sounds and responsiveness rules."),
-            S("Localisation constraints", "Text expansion, fonts and right-to-left support."),
+            S("Localisation constraints", "Text expansion, fonts and right-to-left support.", "languages"),
         ]),
         new("audio", "Audio Design Document", "production", "Audio director",
             "Sets the sound direction and the list of audio content and systems.",
@@ -229,14 +237,14 @@ public static class Catalog
             S("Audio vision", "How the game should sound and how audio supports the pillars."),
             S("Music", "Style, instrumentation, adaptive music rules and track list."),
             S("Sound effects", "SFX categories, priorities and style."),
-            S("Voice-over", "Casting, line count, languages and recording plan."),
+            S("Voice-over", "Casting, line count, languages and recording plan.", "languages"),
             S("Mixing and middleware", "Middleware, buses, ducking and loudness targets."),
             S("Technical budgets", "Memory, streaming, voice limits and formats."),
         ]),
         new("economy", "Economy and Monetisation Design", "production", "Economy designer",
             "Designs currencies, sources and sinks, progression pacing and, if any, monetisation.",
         [
-            S("Business model", "How the game earns money and why it suits the audience."),
+            S("Business model", "How the game earns money and why it suits the audience.", "business", "price"),
             S("Currencies and resources", "Each currency, how it is earned and what it buys."),
             S("Sources and sinks", "Where value enters and leaves the economy, with rates."),
             S("Progression curves", "XP, cost and reward curves, with target times."),
@@ -249,9 +257,9 @@ public static class Catalog
         new("qaplan", "QA Test Plan", "alpha", "QA lead",
             "Defines how the game is tested: scope, strategy, hardware matrix and bug process.",
         [
-            S("Scope", "Features, modes and platforms covered by this plan."),
+            S("Scope", "Features, modes and platforms covered by this plan.", "platforms", "modes"),
             S("Test strategy", "Functional, regression, compatibility, performance and other testing."),
-            S("Hardware and platform matrix", "Devices and configurations to cover."),
+            S("Hardware and platform matrix", "Devices and configurations to cover.", "platforms"),
             S("Test areas", "Main test suites and where their cases live."),
             S("Bug severity and priority", "Definitions of each level, with examples."),
             S("Entry and exit criteria", "When testing starts and when a milestone passes."),
@@ -274,9 +282,9 @@ public static class Catalog
         new("cert", "Certification and Compliance Checklist", "beta", "Release manager",
             "Tracks everything needed to pass platform certification and legal compliance.",
         [
-            S("Platforms and submissions", "Each platform, submission dates and contacts."),
+            S("Platforms and submissions", "Each platform, submission dates and contacts.", "platforms"),
             S("Platform requirements", "TRC, TCR, Lotcheck and store guidelines, with status."),
-            S("Age ratings", "ESRB, PEGI, USK, CERO, IARC: submissions and results."),
+            S("Age ratings", "ESRB, PEGI, USK, CERO, IARC: submissions and results.", "rating"),
             S("Legal and privacy", "EULA, privacy policy, GDPR, COPPA and data handling."),
             S("Accessibility compliance", "Required and recommended accessibility features."),
             S("Third-party licences", "Credits and licence obligations for every dependency."),
@@ -285,7 +293,7 @@ public static class Catalog
         new("loc", "Localisation Kit", "beta", "Localisation manager",
             "Gives translators and vendors everything needed to localise the game well.",
         [
-            S("Target languages", "Languages, regions and the level of localisation for each."),
+            S("Target languages", "Languages, regions and the level of localisation for each.", "languages"),
             S("Content volume", "Word count for text and voice, per type."),
             S("Glossary and style", "Key terms, names not to translate, tone per language."),
             S("Context for translators", "Characters, situations and screenshots for tricky strings."),
@@ -298,7 +306,7 @@ public static class Catalog
         new("launch", "Launch Plan", "release", "Marketing lead / producer",
             "Coordinates everything that has to happen around release day.",
         [
-            S("Launch date and regions", "Date, time, regions and platforms."),
+            S("Launch date and regions", "Date, time, regions and platforms.", "release", "platforms"),
             S("Store presence", "Store pages, capsules, trailers, screenshots and descriptions."),
             S("Marketing beats", "Announcements, trailers and events leading to launch."),
             S("Community and creators", "Community channels, influencer and press outreach, press kit."),
@@ -321,7 +329,7 @@ public static class Catalog
         new("postmortem", "Post-mortem", "postlaunch", "Producer, with the whole team",
             "Captures what went right, what went wrong and what to do differently next time.",
         [
-            S("Project summary", "What was made, by whom, in how long, with what budget."),
+            S("Project summary", "What was made, by whom, in how long, with what budget.", "summary", "genre", "platforms", "team", "budget", "release"),
             S("Goals versus results", "What we planned and what actually happened."),
             S("What went right", "Practices and decisions to keep."),
             S("What went wrong", "Problems, their causes and their impact."),
@@ -333,6 +341,141 @@ public static class Catalog
         new("blank", "Blank Document", "", "Anyone",
             "An empty document for anything the templates don't cover: meeting notes, research, decisions.", []),
     ];
+
+    // ---------- Project fact sheet ----------
+
+    /// <summary>Common genre names (Steam, IGDB and trade press usage). Free text is accepted too.</summary>
+    public static readonly string[] Genres =
+    [
+        "4X", "Action", "Action RPG", "Action-adventure", "Adventure", "Arcade", "Auto battler", "Base building",
+        "Battle royale", "Beat 'em up", "Bullet hell", "Card game", "City builder", "Colony sim", "Cozy",
+        "Creature collector", "Dating sim", "Deckbuilder", "Dungeon crawler", "Educational", "Endless runner",
+        "Extraction shooter", "Farming sim", "Fighting", "First-person shooter (FPS)", "Flight simulator",
+        "Grand strategy", "Hack and slash", "Hero shooter", "Hidden object", "Horror", "Hyper-casual",
+        "Idle / Incremental", "Immersive sim", "Interactive fiction", "JRPG", "Life sim", "Looter shooter",
+        "Management", "Match-3", "Metroidvania", "MMORPG", "MOBA", "Narrative adventure", "Open world", "Party",
+        "Physics", "Pinball", "Platformer", "Point-and-click", "Puzzle", "Puzzle platformer", "Racing",
+        "Real-time strategy (RTS)", "Rhythm", "Roguelike", "Roguelite", "Role-playing (RPG)", "Sandbox",
+        "Shoot 'em up", "Simulation", "Social deduction", "Soulslike", "Sports", "Stealth", "Strategy", "Survival",
+        "Survival crafting", "Survival horror", "Tactical RPG", "Tactical shooter", "Third-person shooter (TPS)",
+        "Tower defense", "Trivia / Quiz", "Turn-based strategy", "Twin-stick shooter", "Vehicle simulator",
+        "Visual novel", "Walking simulator", "Word game",
+    ];
+
+    public static readonly string[] Platforms =
+    [
+        "PC (Windows)", "macOS", "Linux", "Steam Deck", "PlayStation 5", "PlayStation 4", "Xbox Series X|S", "Xbox One",
+        "Nintendo Switch 2", "Nintendo Switch", "iOS", "Android", "Web browser", "Meta Quest", "PlayStation VR2",
+        "Apple Vision Pro", "Cloud streaming", "Arcade cabinet",
+    ];
+
+    public static readonly string[] PlayerModes =
+    [
+        "Single-player", "Local co-op", "Online co-op", "Split-screen", "Local multiplayer", "Online PvP",
+        "Asynchronous multiplayer", "MMO", "Cross-play",
+    ];
+
+    public static readonly string[] Cameras =
+    [
+        "First-person", "Third-person", "Over-the-shoulder", "Top-down", "Isometric", "Side view (2D)", "2.5D",
+        "Fixed camera", "Free camera", "VR",
+    ];
+
+    public static readonly string[] Themes =
+    [
+        "Fantasy", "Dark fantasy", "High fantasy", "Science fiction", "Space", "Cyberpunk", "Post-apocalyptic",
+        "Steampunk", "Historical", "Medieval", "Mythology", "Modern day", "Military", "Western", "Noir", "Horror",
+        "Cosmic horror", "Mystery", "Comedy", "Cozy", "Nature", "Underwater", "Urban", "Superhero", "Anime",
+        "Pirates", "Zombies",
+    ];
+
+    public static readonly string[] Ratings =
+    [
+        "ESRB E (Everyone)", "ESRB E10+", "ESRB T (Teen)", "ESRB M (Mature 17+)", "PEGI 3", "PEGI 7", "PEGI 12",
+        "PEGI 16", "PEGI 18", "USK 0", "USK 6", "USK 12", "USK 16", "USK 18", "CERO A", "CERO B", "CERO C", "CERO D",
+        "CERO Z", "ClassInd L", "ClassInd 10", "ClassInd 12", "ClassInd 14", "ClassInd 16", "ClassInd 18",
+    ];
+
+    public static readonly string[] Languages =
+    [
+        "English", "French", "Italian", "German", "Spanish (Spain)", "Spanish (Latin America)", "Portuguese (Brazil)",
+        "Portuguese (Portugal)", "Russian", "Polish", "Ukrainian", "Turkish", "Arabic", "Japanese", "Korean",
+        "Chinese (Simplified)", "Chinese (Traditional)", "Thai", "Vietnamese", "Indonesian", "Dutch", "Czech",
+        "Hungarian", "Swedish", "Norwegian", "Danish", "Finnish",
+    ];
+
+    public static readonly string[] BusinessModels =
+    [
+        "Premium", "Premium + DLC", "Free-to-play", "Freemium", "Subscription", "Ad-supported", "Early access",
+        "Episodic", "Pay what you want",
+    ];
+
+    public static readonly string[] Engines =
+    [
+        "Unreal Engine 5", "Unity 6", "Unity", "Godot 4", "GameMaker", "CryEngine", "O3DE", "Defold", "Bevy", "Cocos",
+        "RPG Maker", "Ren'Py", "Custom / in-house",
+    ];
+
+    public static readonly Fact[] Facts =
+    [
+        new("tagline", "Identity", "Tagline", FactKind.Text, "One line that makes someone want to play.", []),
+        new("summary", "Identity", "High concept", FactKind.Long, "The game in two or three sentences, e.g. “X meets Y in a Z setting”.", []),
+
+        new("genre", "Game", "Genre", FactKind.Tags, "Main genre first. Pick from the list or type your own.", Genres),
+        new("setting", "Game", "Setting and themes", FactKind.Tags, "World, era and tone.", Themes),
+        new("camera", "Game", "Camera", FactKind.Tags, "How the player sees the game.", Cameras),
+        new("modes", "Game", "Player modes", FactKind.Tags, "Solo, co-op, competitive…", PlayerModes),
+        new("fantasy", "Game", "Player fantasy", FactKind.Long, "What the player gets to be or do that they can't in real life.", []),
+        new("coreloop", "Game", "Core loop", FactKind.Long, "The actions the player repeats every few seconds and minutes, and why they are rewarding.", []),
+        new("pillars", "Game", "Design pillars", FactKind.Long, "Three to five principles every decision must respect. One per line, starting with “- ”.", []),
+        new("usp", "Game", "Unique selling points", FactKind.Long, "Three features that set the game apart. One per line, starting with “- ”.", []),
+        new("comparables", "Game", "Comparable titles", FactKind.Long, "Two or three reference games and what you take from each. One per line, starting with “- ”.", []),
+
+        new("audience", "Audience and market", "Target audience", FactKind.Long, "Who the player is: age, tastes, play habits, games they love.", []),
+        new("rating", "Audience and market", "Target age rating", FactKind.Tags, "The rating you aim for in each region.", Ratings),
+        new("platforms", "Audience and market", "Platforms", FactKind.Tags, "Launch platforms first.", Platforms),
+        new("business", "Audience and market", "Business model", FactKind.Choice, "How the game earns money.", BusinessModels),
+        new("price", "Audience and market", "Price point", FactKind.Text, "e.g. $24.99, or free with a $9.99 season pass.", []),
+        new("languages", "Audience and market", "Languages", FactKind.Tags, "EFIGS (English, French, Italian, German, Spanish) plus CJK is the usual baseline.", Languages),
+
+        new("engine", "Production", "Engine", FactKind.Choice, "Engine and version.", Engines),
+        new("release", "Production", "Target release", FactKind.Text, "e.g. Q4 2027, Early Access in spring 2027.", []),
+        new("team", "Production", "Team size", FactKind.Text, "e.g. 12 people, growing to 25 in production.", []),
+        new("budget", "Production", "Budget", FactKind.Text, "Range and funding source.", []),
+    ];
+
+    /// <summary>"title" is the project name itself; every other key is a <see cref="Facts"/> entry.</summary>
+    public static string FactLabel(string key) => key == "title" ? "Title" : Facts.First(f => f.Key == key).Label;
+
+    /// <summary>
+    /// A section's answer drawn from the project fact sheet: the value itself for a one-fact section,
+    /// "Label: value" lines otherwise. Empty when the project knows none of it.
+    /// </summary>
+    public static string Prefill(Section section, Project? project)
+    {
+        if (project is null) return "";
+        var known = section.Facts.Select(k => (Key: k, Value: project.Fact(k).Trim())).Where(f => f.Value.Length > 0).ToList();
+        if (section.Facts.Length == 1) return known.Count == 1 ? known[0].Value : "";
+        return string.Join("\n", known.Select(f =>
+            f.Value.Contains('\n') ? $"{FactLabel(f.Key)}:\n{f.Value}" : $"{FactLabel(f.Key)}: {f.Value}"));
+    }
+
+    /// <summary>
+    /// Fact sheet entries the form's answers can fill: one-fact sections whose fact is still empty.
+    /// A multi-line answer is not a tag list, so it never fills one.
+    /// </summary>
+    public static Dictionary<string, string> NewFacts(Template template, IReadOnlyList<string> answers, Project project)
+    {
+        var facts = new Dictionary<string, string>();
+        for (var i = 0; i < template.Sections.Length && i < answers.Count; i++)
+        {
+            if (template.Sections[i].Facts is not [var key] || key == "title" || project.Fact(key).Length > 0) continue;
+            var answer = answers[i].Trim();
+            if (answer.Length == 0 || (Facts.First(f => f.Key == key).Kind == FactKind.Tags && answer.Contains('\n'))) continue;
+            facts[key] = answer;
+        }
+        return facts;
+    }
 
     public static Stage Stage(string key) => Stages.FirstOrDefault(s => s.Key == key) ?? Stages[0];
 
@@ -348,5 +491,5 @@ public static class Catalog
         _ => s.ToString(),
     };
 
-    private static Section S(string heading, string prompt) => new(heading, prompt);
+    private static Section S(string heading, string prompt, params string[] facts) => new(heading, prompt, facts);
 }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Text.Json;
 using GddStudio.Models;
 using Microsoft.Data.Sqlite;
 
@@ -46,28 +47,49 @@ public sealed class Library
             CREATE INDEX IF NOT EXISTS ix_documents_project ON documents(project_id);
             CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
             """);
+
+        // 1.1: the fact sheet replaces the genre/platforms/description columns, which stay for older versions.
+        if (!HasColumn(c, "projects", "facts"))
+            Exec(c, """
+                ALTER TABLE projects ADD COLUMN facts TEXT NOT NULL DEFAULT '{}';
+                UPDATE projects SET facts = json_object('genre', genre, 'platforms', platforms, 'summary', description);
+                """);
+        if (!HasColumn(c, "documents", "todo")) Exec(c, "ALTER TABLE documents ADD COLUMN todo INTEGER");
     }
 
     // ---------- Projects ----------
 
     public List<Project> GetProjects() => Query(
-        "SELECT id, name, genre, platforms, description FROM projects ORDER BY name COLLATE NOCASE",
-        r => new Project(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4)));
+        "SELECT id, name, facts FROM projects ORDER BY name COLLATE NOCASE",
+        r => new Project(r.GetInt64(0), r.GetString(1), ParseFacts(r.GetString(2))));
 
-    public Project AddProject(string name, string genre, string platforms, string description)
+    public Project AddProject(string name, IReadOnlyDictionary<string, string> facts)
     {
         using var c = Open();
-        var id = (long)Scalar(c,
-            "INSERT INTO projects(name, genre, platforms, description, created_utc) VALUES($n, $g, $p, $d, $t) RETURNING id",
-            ("$n", name), ("$g", genre), ("$p", platforms), ("$d", description), ("$t", Now()))!;
-        return new Project(id, name, genre, platforms, description);
+        var id = (long)Scalar(c, "INSERT INTO projects(name, facts, created_utc) VALUES($n, $f, $t) RETURNING id",
+            ("$n", name), ("$f", JsonSerializer.Serialize(facts)), ("$t", Now()))!;
+        return new Project(id, name, facts);
+    }
+
+    public void UpdateProject(Project p)
+    {
+        using var c = Open();
+        Exec(c, "UPDATE projects SET name=$n, facts=$f WHERE id=$id",
+            ("$id", p.Id), ("$n", p.Name), ("$f", JsonSerializer.Serialize(p.Facts)));
+    }
+
+    /// <summary>Deletes the project and all its documents.</summary>
+    public void DeleteProject(long id)
+    {
+        using var c = Open();
+        Exec(c, "DELETE FROM projects WHERE id=$id", ("$id", id));
     }
 
     // ---------- Documents ----------
 
     /// <summary>Documents without their content, newest first. Null project = all projects.</summary>
     public List<GddDocument> GetDocuments(long? projectId, string? search) => Query("""
-        SELECT d.id, d.project_id, p.name, d.title, d.template_key, d.stage, d.status, d.author, d.updated_utc
+        SELECT d.id, d.project_id, p.name, d.title, d.template_key, d.stage, d.status, d.author, d.updated_utc, d.todo
         FROM documents d JOIN projects p ON p.id = d.project_id
         WHERE ($project IS NULL OR d.project_id = $project)
           AND ($q IS NULL OR d.title LIKE $q OR d.plain LIKE $q)
@@ -77,13 +99,13 @@ public sealed class Library
         {
             Id = r.GetInt64(0), ProjectId = r.GetInt64(1), ProjectName = r.GetString(2), Title = r.GetString(3),
             TemplateKey = r.GetString(4), StageKey = r.GetString(5), Status = ParseStatus(r.GetString(6)),
-            Author = r.GetString(7), UpdatedUtc = ParseTime(r.GetString(8)),
+            Author = r.GetString(7), UpdatedUtc = ParseTime(r.GetString(8)), Todo = r.IsDBNull(9) ? null : r.GetInt32(9),
         },
         ("$project", projectId), ("$q", string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%"));
 
     public GddDocument? GetDocument(long id) => Query("""
         SELECT d.id, d.project_id, p.name, d.title, d.template_key, d.stage, d.status, d.author, d.updated_utc,
-               d.content, d.html, d.plain
+               d.content, d.html, d.plain, d.todo
         FROM documents d JOIN projects p ON p.id = d.project_id WHERE d.id = $id
         """,
         r => new GddDocument
@@ -92,6 +114,7 @@ public sealed class Library
             TemplateKey = r.GetString(4), StageKey = r.GetString(5), Status = ParseStatus(r.GetString(6)),
             Author = r.GetString(7), UpdatedUtc = ParseTime(r.GetString(8)),
             Content = r.IsDBNull(9) ? null : (byte[])r[9], Html = r.GetString(10), Plain = r.GetString(11),
+            Todo = r.IsDBNull(12) ? null : r.GetInt32(12),
         },
         ("$id", id)).FirstOrDefault();
 
@@ -104,18 +127,18 @@ public sealed class Library
         [
             ("$id", d.Id), ("$project", d.ProjectId), ("$title", d.Title), ("$tpl", d.TemplateKey), ("$stage", d.StageKey),
             ("$status", d.Status.ToString()), ("$author", d.Author), ("$content", d.Content), ("$html", d.Html),
-            ("$plain", d.Plain), ("$now", now),
+            ("$plain", d.Plain), ("$todo", d.Todo), ("$now", now),
         ];
         using var c = Open();
         if (d.Id == 0)
             d.Id = (long)Scalar(c, """
-                INSERT INTO documents(project_id, title, template_key, stage, status, author, content, html, plain, created_utc, updated_utc)
-                VALUES($project, $title, $tpl, $stage, $status, $author, $content, $html, $plain, $now, $now) RETURNING id
+                INSERT INTO documents(project_id, title, template_key, stage, status, author, content, html, plain, todo, created_utc, updated_utc)
+                VALUES($project, $title, $tpl, $stage, $status, $author, $content, $html, $plain, $todo, $now, $now) RETURNING id
                 """, args)!;
         else
             Exec(c, """
                 UPDATE documents SET project_id=$project, title=$title, template_key=$tpl, stage=$stage, status=$status,
-                    author=$author, content=$content, html=$html, plain=$plain, updated_utc=$now
+                    author=$author, content=$content, html=$html, plain=$plain, todo=$todo, updated_utc=$now
                 WHERE id=$id
                 """, args);
     }
@@ -176,6 +199,15 @@ public sealed class Library
         var list = new List<T>();
         while (r.Read()) list.Add(map(r));
         return list;
+    }
+
+    private static bool HasColumn(SqliteConnection c, string table, string column) =>
+        (long)Scalar(c, "SELECT COUNT(*) FROM pragma_table_info($t) WHERE name = $c", ("$t", table), ("$c", column))! > 0;
+
+    private static Dictionary<string, string> ParseFacts(string json)
+    {
+        try { return JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? []; }
+        catch (JsonException) { return []; } // a damaged fact sheet must not hide the project
     }
 
     private static string Now() => DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);

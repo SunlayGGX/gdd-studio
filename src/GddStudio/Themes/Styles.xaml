@@ -4,6 +4,7 @@
 
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     <h:EqualsConverter x:Key="Equals" />
+    <h:NotNullToVisibilityConverter x:Key="NotNullToVisibility" />
 
     <!-- ===== Palette ===== -->
     <SolidColorBrush x:Key="AccentBrush" Color="#FF5B5FEF" />

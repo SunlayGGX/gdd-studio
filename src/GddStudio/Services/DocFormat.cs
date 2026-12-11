@@ -56,7 +56,19 @@ public static class DocFormat
         target.Content = Save(doc);
         target.Html = ToHtml(doc);
         target.Plain = new TextRange(doc.ContentStart, doc.ContentEnd).Text;
+        target.Todo = GuidanceRuns(doc).Count();
     }
+
+    // ---------- Guidance (template placeholders) ----------
+
+    /// <summary>A template prompt still waiting for its answer: grey italic text, as written by <see cref="FromTemplate"/>.</summary>
+    public static bool IsGuidance(Inline? inline) =>
+        inline is Run { Foreground: SolidColorBrush brush } run && run.FontStyle == FontStyles.Italic
+        && brush.Color == ((SolidColorBrush)GuidanceBrush).Color;
+
+    /// <summary>The guidance runs of the document, in reading order.</summary>
+    public static IEnumerable<Run> GuidanceRuns(FlowDocument doc) =>
+        Paragraphs(doc.Blocks).SelectMany(p => p.Inlines).Where(IsGuidance).Cast<Run>();
 
     // ---------- Headings ----------
 

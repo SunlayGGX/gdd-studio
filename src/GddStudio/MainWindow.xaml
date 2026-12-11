@@ -23,13 +23,22 @@
                     <TextBlock Text="PROJECT" Style="{StaticResource Caption}" Margin="4,26,0,6" />
                     <ComboBox ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}" DisplayMemberPath="Name"
                               HorizontalAlignment="Stretch" />
-                    <Button Command="{Binding NewProjectCommand}" Style="{StaticResource LinkButton}" Margin="4,8,0,22"
-                            HorizontalAlignment="Left">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,6,0" />
-                            <TextBlock Text="New project" />
-                        </StackPanel>
-                    </Button>
+                    <StackPanel Orientation="Horizontal" Margin="4,8,0,22">
+                        <Button Command="{Binding NewProjectCommand}" Style="{StaticResource LinkButton}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,6,0" />
+                                <TextBlock Text="New project" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding EditProjectCommand}" Style="{StaticResource LinkButton}" Margin="18,0,0,0"
+                                Visibility="{Binding HasProject, Converter={StaticResource BoolToVisibility}}"
+                                ToolTip="Genre, platforms, audience, pillars… written once, reused by every template">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8A1;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,6,0" />
+                                <TextBlock Text="Fact sheet" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
 
                     <RadioButton Style="{StaticResource NavItem}" Tag="&#xE7C1;" Content="Pipeline"
                                  IsChecked="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Pipeline}" />
@@ -39,6 +48,8 @@
                                  IsChecked="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Templates}" />
                     <RadioButton Style="{StaticResource NavItem}" Tag="&#xE774;" Content="Team sharing"
                                  IsChecked="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Sharing}" />
+                    <RadioButton Style="{StaticResource NavItem}" Tag="&#xE713;" Content="Settings"
+                                 IsChecked="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Settings}" />
 
                     <StackPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="OPEN DOCUMENT" Style="{StaticResource Caption}" Margin="4,22,0,6" />
@@ -49,11 +60,29 @@
                     </StackPanel>
                 </StackPanel>
 
-                <TextBlock DockPanel.Dock="Bottom" VerticalAlignment="Bottom" Margin="4,0" TextWrapping="Wrap"
-                           Style="{StaticResource Caption}" FontWeight="Normal">
-                    <Run Text="&#xE774;" FontFamily="{StaticResource IconFont}" />
-                    <Run Text="{Binding ShareSummary, Mode=OneWay}" />
-                </TextBlock>
+                <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom">
+                    <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14"
+                            Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}"
+                            ToolTip="{Binding Update.Notes}">
+                        <StackPanel>
+                            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                                <Run Text="&#xE896;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource AccentBrush}" />
+                                <Run Text="{Binding Update.Version, Mode=OneWay, StringFormat='Version {0} is available'}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding Update.Notes}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                                       Foreground="{StaticResource MutedBrush}" MaxHeight="64" TextTrimming="WordEllipsis" />
+                            <TextBlock Text="{Binding UpdateStatus}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                                       Visibility="{Binding Updating, Converter={StaticResource BoolToVisibility}}" />
+                            <Button Content="Update now" Command="{Binding InstallUpdateCommand}" Style="{StaticResource PrimaryButton}"
+                                    Margin="0,8,0,0" HorizontalAlignment="Left" Padding="12,5"
+                                    ToolTip="Downloads the new version, closes GDD Studio, installs it and opens it again. Your documents are kept." />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Margin="4,0" TextWrapping="Wrap" Style="{StaticResource Caption}" FontWeight="Normal">
+                        <Run Text="&#xE774;" FontFamily="{StaticResource IconFont}" />
+                        <Run Text="{Binding ShareSummary, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
             </DockPanel>
         </Border>
 
@@ -63,6 +92,7 @@
             <v:DocumentsView Visibility="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Documents}" />
             <v:TemplatesView Visibility="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Templates}" />
             <v:SharingView Visibility="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Sharing}" />
+            <v:SettingsView Visibility="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Settings}" />
             <v:DocumentEditor x:Name="Editor"
                               Visibility="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Editor}" />
         </Grid>

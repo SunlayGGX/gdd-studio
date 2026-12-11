@@ -12,6 +12,38 @@
                 <TextBlock Style="{StaticResource PageSubtitle}"
                            Text="Every stage of making a game: what it must achieve, the gate that ends it, and the documents it needs. Status shows the latest document of each type in this project." />
 
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.4*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- What to do next: the first document of the pipeline not approved yet. -->
+                    <Border Style="{StaticResource Card}" BorderBrush="{StaticResource AccentBrush}" Background="{StaticResource AccentSoftBrush}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Style="{StaticResource PrimaryButton}"
+                                    Content="{Binding NextStep.ActionText, FallbackValue=Open}"
+                                    Visibility="{Binding NextStep, Converter={StaticResource NotNullToVisibility}}"
+                                    Command="{Binding OpenDeliverableCommand}" CommandParameter="{Binding NextStep}" />
+                            <StackPanel>
+                                <TextBlock Text="NEXT STEP" Style="{StaticResource Caption}" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="{Binding NextStepTitle}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,3" />
+                                <TextBlock Text="{Binding NextStepDetail}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Bottom" Content="Edit fact sheet…" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                    Command="{Binding EditProjectCommand}" />
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding FactProgress}" Style="{StaticResource Caption}" />
+                            <TextBlock Text="{Binding FactSummary}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
                 <ItemsControl ItemsSource="{Binding Pipeline}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>

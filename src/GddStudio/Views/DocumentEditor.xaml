@@ -15,7 +15,7 @@
                     <ComboBox x:Name="StageBox" DisplayMemberPath="Name" SelectedValuePath="Key" Width="150"
                               SelectedValue="{Binding StageKey}" SelectionChanged="OnMetaChanged" />
                     <TextBlock Text="Status" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="12,0,6,0" />
-                    <ComboBox x:Name="StatusBox" Width="120" DisplayMemberPath="Text" SelectedValuePath="Value" SelectedValue="{Binding Status}" SelectionChanged="OnMetaChanged" />
+                    <ComboBox x:Name="StatusBox" Width="120" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Status}" SelectionChanged="OnStatusChanged" />
                     <TextBlock Text="Author" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="12,0,6,0" />
                     <TextBox Text="{Binding Author, UpdateSourceTrigger=PropertyChanged}" Width="130" TextChanged="OnMetaChanged" />
                     <Button Margin="14,0,0,0" Style="{StaticResource PrimaryButton}" Command="ApplicationCommands.Save"
@@ -134,10 +134,20 @@
         <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0"
                 Padding="16,5">
             <DockPanel>
-                <TextBlock x:Name="SavedText" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" />
-                <TextBlock Foreground="{StaticResource MutedBrush}">
-                    <Run x:Name="WordCountRun" /> <Run Text="·" /> <Run x:Name="TemplateRun" />
-                </TextBlock>
+                <TextBlock x:Name="SavedText" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center">
+                        <Run x:Name="WordCountRun" /> <Run Text="·" /> <Run x:Name="TemplateRun" /> <Run Text="·" />
+                    </TextBlock>
+                    <TextBlock x:Name="TodoText" Margin="4,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    <Button x:Name="NextButton" Style="{StaticResource LinkButton}" Margin="10,0,0,0" Click="OnNextGuidance"
+                            VerticalAlignment="Center" ToolTip="Select the next section still showing template guidance (F11). Type to replace it.">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Next" />
+                            <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Margin="4,1,0,0" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </DockPanel>
         </Border>
 
@@ -151,7 +161,8 @@
                 <RichTextBox x:Name="Rtb" BorderThickness="0" Background="Transparent" Padding="0"
                              AcceptsTab="True" SpellCheck.IsEnabled="True" IsDocumentEnabled="True"
                              VerticalScrollBarVisibility="Disabled"
-                             TextChanged="OnTextChanged" SelectionChanged="OnSelectionChanged">
+                             TextChanged="OnTextChanged" SelectionChanged="OnSelectionChanged"
+                             PreviewTextInput="OnRtbTextInput" PreviewKeyDown="OnRtbKeyDown" PreviewMouseLeftButtonUp="OnRtbMouseUp">
                     <!-- Bare template: the theme's text-box chrome would draw borders inside the page. -->
                     <RichTextBox.Template>
                         <ControlTemplate TargetType="RichTextBox">

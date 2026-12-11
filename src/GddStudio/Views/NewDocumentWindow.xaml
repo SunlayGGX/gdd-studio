@@ -25,8 +25,12 @@
                     <Button Content="Create document" IsDefault="True" MinWidth="140" Click="OnCreate"
                             Style="{StaticResource PrimaryButton}" />
                 </StackPanel>
-                <TextBlock Text="You can change everything later in the editor." VerticalAlignment="Center"
-                           Foreground="{StaticResource MutedBrush}" />
+                <StackPanel VerticalAlignment="Center">
+                    <CheckBox Content="Save new answers to the project fact sheet" IsChecked="{Binding SaveToFactSheet}"
+                              Visibility="{Binding CanSaveToFactSheet, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,4"
+                              ToolTip="Answers to questions the fact sheet also asks (core loop, pillars, audience…) are copied to it, so the next templates start with them." />
+                    <TextBlock Text="You can change everything later in the editor." Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
             </DockPanel>
         </Border>
 
@@ -58,7 +62,7 @@
                 <StackPanel Visibility="{Binding HasQuestions, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="Guided questions" FontSize="17" FontWeight="SemiBold" Margin="0,26,0,2" />
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
-                               Text="Answer what you already know. Empty answers keep their guidance in the document as a placeholder to fill in later. Lines starting with “- ” become bullet points." />
+                               Text="Answer what you already know. Empty answers keep their guidance in the document as a placeholder to fill in later; the editor counts them and takes you from one to the next. Lines starting with “- ” become bullet points." />
                     <ItemsControl ItemsSource="{Binding Answers}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -68,6 +72,10 @@
                                     </TextBlock>
                                     <TextBlock Text="{Binding Prompt}" TextWrapping="Wrap" Margin="0,2,0,6"
                                                Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock FontSize="12" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,4"
+                                               Visibility="{Binding Prefilled, Converter={StaticResource BoolToVisibility}}">
+                                        <Run Text="&#xE8A1;" FontFamily="{StaticResource IconFont}" /> <Run Text="Pre-filled from the project fact sheet. Edit freely: the fact sheet is not changed." />
+                                    </TextBlock>
                                     <TextBox Text="{Binding Answer, UpdateSourceTrigger=PropertyChanged}"
                                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="220"
                                              VerticalScrollBarVisibility="Auto" SpellCheck.IsEnabled="True" />

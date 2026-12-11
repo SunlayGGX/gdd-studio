@@ -1,0 +1,72 @@
+<Window x:Class="GddStudio.Views.ProjectWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:GddStudio.Views"
+        Width="720" Height="820" MinWidth="560" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="White"
+        FocusManager.FocusedElement="{Binding ElementName=NameBox}">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource SidebarBrush}"
+                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="32,22">
+            <StackPanel>
+                <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource PageTitle}" />
+                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"
+                           Text="The fact sheet is written once: every template pre-fills its questions from it, so the pitch, the GDD, the TDD and the others start with what you already know. Only the title is required; complete the rest whenever you know it." />
+            </StackPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="32,14">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Cancel" IsCancel="True" MinWidth="96" Margin="0,0,8,0" />
+                    <Button Content="{Binding SaveText}" IsDefault="True" MinWidth="140" Click="OnSave"
+                            Style="{StaticResource PrimaryButton}" />
+                </StackPanel>
+                <Button Content="Delete project…" HorizontalAlignment="Left" Click="OnDelete" Foreground="#FFC62828"
+                        Visibility="{Binding IsNew, Converter={StaticResource Equals}, ConverterParameter=False}" />
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="32,10,32,28">
+                <TextBlock Text="Game title" Style="{StaticResource FieldLabel}" />
+                <TextBox x:Name="NameBox" Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" FontSize="15" />
+
+                <!-- Items grouped by Fact.Group, set in code. -->
+                <ItemsControl x:Name="FactList" Focusable="False">
+                    <ItemsControl.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" Margin="0,26,0,4" />
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ItemsControl.GroupStyle>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,10,0,0">
+                                <TextBlock Text="{Binding Fact.Label}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Fact.Hint}" TextWrapping="Wrap" FontSize="12" Margin="0,1,0,5"
+                                           Foreground="{StaticResource MutedBrush}" />
+                                <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="{Binding Fact.Label}"
+                                         Visibility="{Binding Fact.Kind, Converter={StaticResource Equals}, ConverterParameter=Text}" />
+                                <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
+                                         TextWrapping="Wrap" MinHeight="64" MaxHeight="180" VerticalScrollBarVisibility="Auto"
+                                         SpellCheck.IsEnabled="True" AutomationProperties.Name="{Binding Fact.Label}"
+                                         Visibility="{Binding Fact.Kind, Converter={StaticResource Equals}, ConverterParameter=Long}" />
+                                <v:TagBox Text="{Binding Value}" Suggestions="{Binding Fact.Suggestions}"
+                                          AutomationProperties.Name="{Binding Fact.Label}"
+                                          Visibility="{Binding Fact.Kind, Converter={StaticResource Equals}, ConverterParameter=Tags}" />
+                                <ComboBox IsEditable="True" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                          ItemsSource="{Binding Fact.Suggestions}" AutomationProperties.Name="{Binding Fact.Label}"
+                                          Visibility="{Binding Fact.Kind, Converter={StaticResource Equals}, ConverterParameter=Choice}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

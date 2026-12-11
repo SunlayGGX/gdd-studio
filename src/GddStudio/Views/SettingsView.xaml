@@ -1,0 +1,59 @@
+<UserControl x:Class="GddStudio.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="36,28,36,36" MaxWidth="860" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource PageSubtitle}" Text="Your name, where the library lives, and updates." />
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Your name" FontWeight="SemiBold" />
+                    <TextBlock Text="Used as the author of the documents you create." Foreground="{StaticResource MutedBrush}" Margin="0,2,0,6" />
+                    <TextBox Text="{Binding Author, UpdateSourceTrigger=PropertyChanged, Delay=400}" Width="320" HorizontalAlignment="Left"
+                             AutomationProperties.Name="Your name" />
+
+                    <TextBlock Text="Library database" FontWeight="SemiBold" Margin="0,20,0,0" />
+                    <TextBlock Text="All projects and documents live in this single file. Back it up with your other project files. Uninstalling or updating GDD Studio keeps it."
+                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,6" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Show in Explorer" Margin="8,0,0,0"
+                                Command="{Binding ShowLibraryFileCommand}" />
+                        <TextBox Text="{Binding LibraryPath, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas"
+                                 VerticalContentAlignment="Center" AutomationProperties.Name="Library database" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Updates" FontSize="18" FontWeight="SemiBold" Margin="0,28,0,10" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock>
+                        <Run Text="{Binding AppVersion, Mode=OneWay}" FontWeight="SemiBold" />
+                        <Run Text="is installed." Foreground="{StaticResource MutedBrush}" />
+                    </TextBlock>
+                    <CheckBox IsChecked="{Binding AutoUpdate}" Margin="0,12,0,0"
+                              Content="Check for updates when GDD Studio starts" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="26,2,0,0" FontSize="12"
+                               Text="Reads a small version file from the GDD Studio website. Nothing about you or your documents is sent." />
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <Button Content="Check for updates" Command="{Binding CheckForUpdatesCommand}" MinWidth="150" />
+                        <Button Content="Update now" Command="{Binding InstallUpdateCommand}" Margin="8,0,0,0"
+                                Style="{StaticResource PrimaryButton}"
+                                Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="{Binding UpdateStatus}" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Update.Notes}" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}"
+                               Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Margin="0,14,0,0">
+                        <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://sunlayggx.github.io/gdd-studio/">Website</Hyperlink>
+                        <Run Text="  ·  " Foreground="{StaticResource MutedBrush}" />
+                        <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/SunlayGGX/gdd-studio/releases">Release notes</Hyperlink>
+                        <Run Text="  ·  " Foreground="{StaticResource MutedBrush}" />
+                        <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/SunlayGGX/gdd-studio/issues">Report a problem</Hyperlink>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
