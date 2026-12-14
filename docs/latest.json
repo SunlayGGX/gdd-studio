@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "url": "https://github.com/SunlayGGX/gdd-studio/releases/download/v1.1.0/GDDStudio-Setup-x64.msi",
-  "sha256": "549bf94c2985b093ad9cbed7e23f5d4dd28f2adc76ba899e221e7b011924ab55",
-  "notes": "Project fact sheet with genre and platform suggestions, pre-filled templates, autosave, sections-to-write counter, next-step guidance and in-app updates."
+  "version": "1.2.0",
+  "url": "https://github.com/SunlayGGX/gdd-studio/releases/download/v1.2.0/GDDStudio-Setup-x64.msi",
+  "sha256": "034edc339de99c3568681e449aa2e5ebc2dfd492c512085cc9d87c80362873d5",
+  "notes": "Write together with your team (over your network or from a NAS), dark theme, a beginner's guide with examples and tips, and full-quality pictures, moodboards, videos and files in your documents."
 }
