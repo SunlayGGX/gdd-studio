@@ -522,6 +522,7 @@ public partial class MainViewModel : ObservableObject
             return;
         }
         Library moved;
+        ReleaseLock(); // before the copy, else the copy keeps this lock and teammates see the document as being edited
         try
         {
             current.CopyTo(target);

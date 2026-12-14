@@ -529,8 +529,12 @@ public partial class DocumentEditor : UserControl
         Rtb.BeginChange();
         foreach (var block in Enumerable.Reverse(blocks)) InsertBlock(block); // each goes right after the caret's paragraph
         if (at is { NextBlock: not null } && at.Inlines.All(i => i is Run { Text.Length: 0 })) at.SiblingBlocks.Remove(at);
+        // The caret goes on an empty line under the files, ready to type: not into the next heading, nor onto a
+        // picture there, which has no caret position (the next insert would then land at the end of the document).
+        if (blocks[^1].NextBlock is not Paragraph next || !next.Inlines.All(i => i is Run { Text.Length: 0 }))
+            blocks[^1].SiblingBlocks.InsertAfter(blocks[^1], new Paragraph());
         Rtb.EndChange();
-        Rtb.CaretPosition = (blocks[^1].NextBlock ?? blocks[^1]).ContentStart;
+        Rtb.CaretPosition = blocks[^1].NextBlock!.ContentStart;
     }
 
     private sealed class WaitCursor : IDisposable
