@@ -4,8 +4,8 @@
     <DockPanel Margin="36,28,36,28">
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Style="{StaticResource PageTitle}">
-                <Run Text="Documents" /> <Run Text="·" Foreground="{StaticResource MutedBrush}" />
-                <Run Text="{Binding SelectedProject.Name, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" />
+                <Run Text="Documents" /> <Run Text="·" Foreground="{DynamicResource MutedBrush}" />
+                <Run Text="{Binding SelectedProject.Name, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}" />
             </TextBlock>
             <TextBlock Style="{StaticResource PageSubtitle}" Text="Every document of the project, in one place. Double-click to open." />
 
@@ -17,7 +17,7 @@
                             Command="{Binding NavigateCommand}" CommandParameter="Templates" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" Foreground="{StaticResource MutedBrush}" Margin="0,0,8,0" />
+                    <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0" />
                     <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" Width="280"
                              ToolTip="Search titles and text" />
                     <ComboBox ItemsSource="{Binding StageFilters}" DisplayMemberPath="Name" SelectedValuePath="Key"
@@ -52,10 +52,11 @@
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="To write" Binding="{Binding TodoText}" Width="90" SortMemberPath="Todo" ElementStyle="{StaticResource CellText}" />
                     <DataGridTextColumn Header="Author" Binding="{Binding Author}" Width="*" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="Editing now" Binding="{Binding EditingBy}" Width="110" ElementStyle="{StaticResource CellText}" />
                     <DataGridTextColumn Header="Updated" Binding="{Binding Updated}" Width="140" ElementStyle="{StaticResource CellText}" />
                 </DataGrid.Columns>
             </DataGrid>
-            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
                        Text="No documents here yet. Start one from the Pipeline or Templates page.">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">

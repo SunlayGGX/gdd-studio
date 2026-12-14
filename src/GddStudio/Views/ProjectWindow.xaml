@@ -3,26 +3,30 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:GddStudio.Views"
         Width="720" Height="820" MinWidth="560" MinHeight="480"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="White"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="{DynamicResource SurfaceBrush}"
         FocusManager.FocusedElement="{Binding ElementName=NameBox}">
     <DockPanel>
-        <Border DockPanel.Dock="Top" Background="{StaticResource SidebarBrush}"
-                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="32,22">
+        <Border DockPanel.Dock="Top" Background="{DynamicResource SidebarBrush}"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="32,22">
             <StackPanel>
                 <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource PageTitle}" />
-                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"
                            Text="The fact sheet is written once: every template pre-fills its questions from it, so the pitch, the GDD, the TDD and the others start with what you already know. Only the title is required; complete the rest whenever you know it." />
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0">
+                    <Run Text="Each field shows an example from Lanternwood, an imaginary game." />
+                    <Hyperlink Click="OnOpenGuide">Read the guide</Hyperlink>
+                </TextBlock>
             </StackPanel>
         </Border>
 
-        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="32,14">
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="32,14">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="Cancel" IsCancel="True" MinWidth="96" Margin="0,0,8,0" />
                     <Button Content="{Binding SaveText}" IsDefault="True" MinWidth="140" Click="OnSave"
                             Style="{StaticResource PrimaryButton}" />
                 </StackPanel>
-                <Button Content="Delete project…" HorizontalAlignment="Left" Click="OnDelete" Foreground="#FFC62828"
+                <Button Content="Delete project…" HorizontalAlignment="Left" Click="OnDelete" Foreground="{DynamicResource DangerBrush}"
                         Visibility="{Binding IsNew, Converter={StaticResource Equals}, ConverterParameter=False}" />
             </DockPanel>
         </Border>
@@ -47,8 +51,13 @@
                         <DataTemplate>
                             <StackPanel Margin="0,10,0,0">
                                 <TextBlock Text="{Binding Fact.Label}" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding Fact.Hint}" TextWrapping="Wrap" FontSize="12" Margin="0,1,0,5"
-                                           Foreground="{StaticResource MutedBrush}" />
+                                <TextBlock Text="{Binding Fact.Hint}" TextWrapping="Wrap" FontSize="12" Margin="0,1,0,4"
+                                           Foreground="{DynamicResource MutedBrush}" />
+                                <Border BorderBrush="{DynamicResource AccentSoftBrush}" BorderThickness="3,0,0,0" Padding="10,0,0,0" Margin="0,0,0,6">
+                                    <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}">
+                                        <Run Text="Example" FontWeight="SemiBold" /><LineBreak /><Run Text="{Binding Fact.Example, Mode=OneWay}" FontStyle="Italic" />
+                                    </TextBlock>
+                                </Border>
                                 <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="{Binding Fact.Label}"
                                          Visibility="{Binding Fact.Kind, Converter={StaticResource Equals}, ConverterParameter=Text}" />

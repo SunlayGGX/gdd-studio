@@ -20,6 +20,9 @@ namespace GddStudio.Services;
 public static class DocFormat
 {
     public const double BodySize = 96.0 / 72 * 11; // 11 pt
+    /// <summary>Width of the editor's text column: a Letter page (816) less its margins (2 × 88).</summary>
+    public const double ContentWidth = 640;
+    private const double CaptionSize = 96.0 / 72 * 9;
     private static readonly double[] HeadingSizes = [96.0 / 72 * 22, 96.0 / 72 * 16, 96.0 / 72 * 13];
 
     public static readonly Brush TextBrush = Frozen(Color.FromRgb(0x1F, 0x1F, 0x24));
@@ -43,11 +46,33 @@ public static class DocFormat
         return doc;
     }
 
+    /// <summary>
+    /// The document as stored. Pictures and other files of the library are stored as their path only (see
+    /// <see cref="MediaPath"/>): their own files keep them at full quality, so the package gets a 1-pixel stand-in.
+    /// </summary>
     public static byte[] Save(FlowDocument doc)
     {
-        using var ms = new MemoryStream();
-        new TextRange(doc.ContentStart, doc.ContentEnd).Save(ms, DataFormats.XamlPackage);
-        return ms.ToArray();
+        var shown = Images(doc).Where(i => MediaPath(i) is not null).Select(i => (Image: i, i.Source)).ToList();
+        foreach (var (image, _) in shown) image.Source = StandIn;
+        try
+        {
+            using var ms = new MemoryStream();
+            new TextRange(doc.ContentStart, doc.ContentEnd).Save(ms, DataFormats.XamlPackage);
+            return ms.ToArray();
+        }
+        finally
+        {
+            foreach (var (image, source) in shown) image.Source = source; // same dispatcher frame: never drawn in between
+        }
+    }
+
+    private static readonly BitmapSource StandIn = FrozenPixel();
+
+    private static BitmapSource FrozenPixel()
+    {
+        var pixel = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4], 4);
+        pixel.Freeze();
+        return pixel;
     }
 
     /// <summary>Stores the flow document into the record's content, HTML and search text.</summary>
@@ -122,6 +147,65 @@ public static class DocFormat
             foreach (var p in children) yield return p;
         }
     }
+
+    // ---------- Pictures ----------
+
+    /// <summary>The pictures of a document, wherever they are: paragraphs, lists, tables.</summary>
+    public static IEnumerable<Image> Images(DependencyObject root)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+        {
+            if (child is Image image) yield return image;
+            else foreach (var inner in Images(child)) yield return inner;
+        }
+    }
+
+    /// <summary>A picture's width on the page: as wide as it is, up to the text column, and no taller than about half a page.</summary>
+    public static double FitWidth(BitmapSource bitmap) =>
+        Math.Round(Math.Min(Math.Min(bitmap.PixelWidth, ContentWidth), bitmap.PixelWidth * 540.0 / Math.Max(1, bitmap.PixelHeight)));
+
+    /// <summary>
+    /// The library file a picture shows (“Pictures/Lanternwood/birch-hollow.jpg”). It travels with the picture in the
+    /// document as its tooltip, the one free text a stored picture keeps, and shows when hovering it. Null for a picture
+    /// held inside the document (earlier versions, see <see cref="Media.Adopt"/>).
+    /// </summary>
+    public static string? MediaPath(Image image) => image.ToolTip is string path && MediaFiles.IsMediaPath(path) ? path : null;
+
+    /// <summary>A file of the library on its own line, centred: a picture as wide as it is (up to the text column), else its card.</summary>
+    public static Paragraph MediaParagraph(MediaItem item) => new(new InlineUIContainer(new Image
+    {
+        Source = item.Display, ToolTip = item.Path, Stretch = Stretch.Uniform,
+        Width = item.IsPicture ? FitWidth(item.Display) : item.Display.Width, // a card's size is its own, at any DPI
+    })) { TextAlignment = TextAlignment.Center };
+
+    /// <summary>Pictures in a grid with a caption under each: two columns for 2 or 4 pictures, three otherwise.</summary>
+    public static Table Moodboard(IReadOnlyList<MediaItem> pictures)
+    {
+        var columns = pictures.Count switch { 1 => 1, 2 or 4 => 2, _ => 3 };
+        var cellWidth = Math.Floor(ContentWidth / columns) - 16; // less the cell padding, with a little room
+        var table = new Table { CellSpacing = 0, Margin = new Thickness(0, 4, 0, 12) };
+        for (var c = 0; c < columns; c++) table.Columns.Add(new TableColumn());
+        var group = new TableRowGroup();
+        foreach (var row in pictures.Chunk(columns))
+        {
+            var tableRow = new TableRow();
+            foreach (var picture in row)
+            {
+                var fill = new Image { Source = picture.Display, ToolTip = picture.Path, Width = cellWidth, Stretch = Stretch.Uniform }; // every cell as wide
+                var image = new Paragraph(new InlineUIContainer(fill)) { TextAlignment = TextAlignment.Center, Margin = new Thickness(0) };
+                var caption = new Paragraph(new Run(Media.Caption(picture.Path))) { TextAlignment = TextAlignment.Center, FontSize = CaptionSize, Foreground = GuidanceBrush, Margin = new Thickness(0, 2, 0, 0) };
+                tableRow.Cells.Add(new TableCell(image) { Padding = new Thickness(6), Blocks = { caption } });
+            }
+            group.Rows.Add(tableRow);
+        }
+        table.RowGroups.Add(group);
+        return table;
+    }
+
+    /// <summary>A table whose every cell starts with a picture, as <see cref="Moodboard"/> makes them.</summary>
+    private static bool IsMoodboard(Table table) =>
+        table.RowGroups.SelectMany(g => g.Rows).SelectMany(r => r.Cells).ToList() is { Count: > 0 } cells
+        && cells.All(c => c.Blocks.FirstBlock is Paragraph p && p.Inlines.Any(i => i is InlineUIContainer { Child: Image }));
 
     // ---------- Templates ----------
 
@@ -207,7 +291,7 @@ public static class DocFormat
                 sb.Append("</").Append(listTag).Append('>');
                 break;
             case Table t:
-                sb.Append("<table>");
+                sb.Append(IsMoodboard(t) ? "<table class=\"pictures\">" : "<table>");
                 foreach (var row in t.RowGroups.SelectMany(g => g.Rows))
                 {
                     sb.Append("<tr>");
@@ -288,16 +372,82 @@ public static class DocFormat
         return p.TextDecorations?.Any(d => d.Location == TextDecorationLocation.Underline) == true;
     }
 
+    private static readonly string[] BrowserPictures = [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".avif", ".svg", ".ico"];
+
+    /// <summary>
+    /// A library file by its address (<see cref="MediaFiles.Url"/>): a picture links to itself at full size, a video or
+    /// a sound plays, any other file downloads. A picture held inside the document (earlier versions) is inlined.
+    /// </summary>
     private static string ImageTag(UIElement? child)
     {
-        if (child is not Image { Source: BitmapSource bitmap } image) return "";
+        if (child is not Image image) return "";
+        var width = (int)(double.IsNaN(image.Width) ? (image.Source as BitmapSource)?.PixelWidth ?? 0 : image.Width);
+        if (MediaPath(image) is { } path)
+        {
+            var url = WebUtility.HtmlEncode(MediaFiles.Url(path));
+            var name = WebUtility.HtmlEncode(Path.GetFileName(path));
+            var link = $"<a class=\"file\" href=\"{url}\">{name}</a>";
+            return MediaFiles.FolderFor(path) switch
+            {
+                "Pictures" when BrowserPictures.Contains(Path.GetExtension(path).ToLowerInvariant()) =>
+                    $"<a href=\"{url}\" target=\"_blank\"><img src=\"{url}\" width=\"{width}\" alt=\"{name}\"></a>",
+                "Videos" => $"<video controls preload=\"metadata\" src=\"{url}\" width=\"{(int)ContentWidth}\"></video><br>{link}",
+                "Audio" => $"<audio controls preload=\"metadata\" src=\"{url}\"></audio><br>{link}",
+                _ => link,
+            };
+        }
+        if (image.Source is not BitmapSource bitmap) return "";
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var ms = new MemoryStream();
         encoder.Save(ms);
-        var width = double.IsNaN(image.Width) ? bitmap.PixelWidth : image.Width;
-        return $"<img src=\"data:image/png;base64,{Convert.ToBase64String(ms.ToArray())}\" width=\"{(int)width}\" alt=\"\">";
+        return $"<img src=\"data:image/png;base64,{Convert.ToBase64String(ms.ToArray())}\" width=\"{width}\" alt=\"\">";
     }
+
+    // ---------- Dark theme ----------
+
+    /// <summary>
+    /// Document colours (text, highlight, table) and how the dark theme shows them. Documents are always stored,
+    /// exported and shared with their paper colours; only the editor's page swaps them.
+    /// </summary>
+    private static readonly (uint Paper, uint Screen)[] DarkColors =
+    [
+        (0x1F1F24, 0xE6E6EC), (0xC62828, 0xFF8A80), (0xD96C00, 0xFFB061), (0x1B7F3B, 0x6FD08F), // text
+        (0x1F5FD6, 0x8AB4FF), (0x5B5FEF, 0x9EA1FF), (0x8B3FC6, 0xC79BF2),
+        (0xFFF176, 0x5E5310), (0xC8F2C2, 0x1E4A27), (0xCFE3FF, 0x1F3A63), (0xFFD3E6, 0x5E2440), (0xE4E4EA, 0x3A3A44), // highlight
+        (0xF3F3F7, 0x2A2A31), (0xC9C9D2, 0x4B4B57), // table header and lines
+    ];
+
+    private static readonly Dictionary<uint, uint> ToScreen =
+        new(DarkColors.ToDictionary(c => c.Paper, c => c.Screen)) { [0x000000] = 0xE6E6EC }; // + pasted black text
+    private static readonly Dictionary<uint, uint> ToPaper = DarkColors.ToDictionary(c => c.Screen, c => c.Paper);
+
+    private static readonly DependencyProperty[] ColorProperties = new[]
+    {
+        TextElement.ForegroundProperty, TextElement.BackgroundProperty, Block.BorderBrushProperty, TableCell.BorderBrushProperty,
+    }.Distinct().ToArray();
+
+    /// <summary>How the dark theme shows a document colour.</summary>
+    public static Color OnScreen(Color paper) =>
+        paper.A == 255 && ToScreen.TryGetValue(Rgb(paper), out var c) ? FromRgb(c) : paper;
+
+    /// <summary>Gives the document the colours of the dark theme's page.</summary>
+    public static void ShowDark(FlowDocument doc) => Recolor(doc, ToScreen);
+
+    /// <summary>Gives the document back its paper colours.</summary>
+    public static void ShowLight(FlowDocument doc) => Recolor(doc, ToPaper);
+
+    private static void Recolor(FrameworkContentElement e, Dictionary<uint, uint> map)
+    {
+        foreach (var p in ColorProperties)
+            if (e.ReadLocalValue(p) is SolidColorBrush { Color.A: 255 } brush && map.TryGetValue(Rgb(brush.Color), out var c))
+                e.SetValue(p, Frozen(FromRgb(c)));
+        foreach (var child in LogicalTreeHelper.GetChildren(e).OfType<FrameworkContentElement>().ToList()) Recolor(child, map);
+    }
+
+    private static uint Rgb(Color c) => (uint)(c.R << 16 | c.G << 8 | c.B);
+
+    private static Color FromRgb(uint c) => Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c);
 
     private static string Hex(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
 

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows;
@@ -8,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using GddStudio.Helpers;
 using GddStudio.Knowledge;
 using GddStudio.Models;
 using GddStudio.Services;
@@ -50,11 +52,19 @@ public partial class DocumentEditor : UserControl
         FontFamilyBox.ItemsSource = Fonts.SystemFontFamilies.OrderBy(f => f.Source).ToList();
         FontSizeBox.ItemsSource = FontSizesPt;
 
-        CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, (_, _) => Save(), (_, e) => e.CanExecute = _doc is not null));
+        CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, (_, _) => Save(), (_, e) => e.CanExecute = _doc is not null && !Rtb.IsReadOnly));
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Print, (_, _) => Print(), (_, e) => e.CanExecute = _doc is not null));
         CommandManager.AddPreviewExecutedHandler(Rtb, (_, e) =>
         {
-            if (e.Command == ApplicationCommands.Paste) ClearGuidance(); // pasted text replaces the placeholder
+            if (e.Command != ApplicationCommands.Paste || Rtb.IsReadOnly) return;
+            if (StoreFiles(() => Media.FromData(Clipboard.GetDataObject(), Vm.ActiveLibrary, _doc!.ProjectName)) is { Count: > 0 } items)
+            {
+                InsertMedia(items, moodboard: false);
+                e.Handled = true;
+                return;
+            }
+            ClearGuidance(); // pasted text replaces the placeholder
+            Dispatcher.BeginInvoke(() => AdoptPictures(null), DispatcherPriority.Background); // pictures inside pasted rich text
         });
 
         _wordCountTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
@@ -62,32 +72,111 @@ public partial class DocumentEditor : UserControl
         // Documents save themselves shortly after the last change, like online editors.
         _autosaveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _autosaveTimer.Tick += (_, _) => { _autosaveTimer.Stop(); if (_dirty) Save(quiet: true); };
+        Theme.Changed += OnThemeChanged; // the editor lives as long as the window
+        PageScroll.SizeChanged += (_, _) => FitPage();
+    }
+
+    /// <summary>The page shows the document in the theme's colours; it is still stored with its paper colours.</summary>
+    private void OnThemeChanged()
+    {
+        var wasLoading = _loading;
+        _loading = true; // a recolouring is not an edit
+        Rtb.BeginChange();
+        if (Theme.IsDark) DocFormat.ShowDark(Rtb.Document); else DocFormat.ShowLight(Rtb.Document);
+        Rtb.EndChange();
+        Rtb.IsUndoEnabled = false; // undo would bring the other theme's colours back
+        Rtb.IsUndoEnabled = true;
+        _loading = wasLoading;
+    }
+
+    /// <summary>A copy of the document with its paper colours, as it is stored, exported and printed.</summary>
+    private FlowDocument PaperCopy()
+    {
+        var copy = DocFormat.Load(DocFormat.Save(Rtb.Document));
+        if (Theme.IsDark) DocFormat.ShowLight(copy);
+        return copy;
     }
 
     private MainViewModel Vm => (MainViewModel)DataContext;
+
+    /// <summary>A narrow window (or the writing help beside the page) takes the page's side margins, never its text column.</summary>
+    private void FitPage()
+    {
+        var side = Math.Clamp((PageScroll.ActualWidth - DocFormat.ContentWidth - 40) / 2, 24, 88);
+        Page.Width = DocFormat.ContentWidth + 2 * side;
+        Page.Padding = new Thickness(side, 72, side, 72);
+    }
 
     // ---------- Lifecycle ----------
 
     public void Load(GddDocument? doc)
     {
         _loading = true;
+        var reload = doc is not null && doc.Id == _doc?.Id; // the same document, changed by a teammate: keep the reader's place
+        var offset = PageScroll.VerticalOffset;
         _doc = doc;
         Meta.DataContext = doc;
-        Rtb.Document = doc is null ? DocFormat.Create() : DocFormat.Load(doc.Content);
+        var flow = doc is null ? DocFormat.Create() : DocFormat.Load(doc.Content);
+        if (Theme.IsDark) DocFormat.ShowDark(flow);
+        Media.Show(flow, Vm.ActiveLibrary);
+        Rtb.Document = flow;
         Rtb.IsUndoEnabled = false; // clears the undo stack of the previous document
         Rtb.IsUndoEnabled = true;
         TemplateRun.Text = doc is null ? "" : Catalog.Template(doc.TemplateKey).Name;
         UpdateWordCount();
+        UpdateHelp();
         SetDirty(false);
+        ApplyLock();
         // Bindings settle after this call; whatever they touch is not a user edit.
-        Dispatcher.BeginInvoke(() => { _loading = false; SetDirty(false); }, DispatcherPriority.ContextIdle);
-        if (doc is not null)
+        Dispatcher.BeginInvoke(() =>
+        {
+            _loading = false;
+            SetDirty(false);
+            AdoptPictures(_doc?.Content); // earlier versions kept pictures inside documents: they move to the library folder
+        }, DispatcherPriority.ContextIdle);
+        if (reload)
+            Dispatcher.BeginInvoke(() => PageScroll.ScrollToVerticalOffset(offset), DispatcherPriority.ContextIdle);
+        else if (doc is not null)
             Dispatcher.BeginInvoke(() =>
             {
                 Rtb.Focus();
                 Rtb.CaretPosition = Rtb.Document.ContentStart;
                 PageScroll.ScrollToHome(); // focusing scrolls the text box, not the page top, into view
             }, DispatcherPriority.ContextIdle);
+    }
+
+    /// <summary>Moves the pictures the document holds inside itself to the library folder (see <see cref="Media.Adopt"/>).</summary>
+    /// <param name="content">The stored document they come from, to keep their bytes as stored; null for pasted ones.</param>
+    private void AdoptPictures(byte[]? content)
+    {
+        if (_doc is null || Rtb.IsReadOnly) return;
+        try
+        {
+            using (new WaitCursor())
+                if (Media.Adopt(Rtb.Document, Vm.ActiveLibrary, _doc.ProjectName, _doc.Title, content)) SetDirty(true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { } // tried again next time
+    }
+
+    /// <summary>Read-only while someone else edits the document (see <see cref="MainViewModel.EditingLockedBy"/>).</summary>
+    public void ApplyLock()
+    {
+        var readOnly = Vm.EditingLockedBy is not null;
+        if (readOnly && _dirty && _doc is not null && _doc.Id == Vm.EditingDocument?.Id)
+        {
+            // This computer was cut off long enough for its lock to lapse, and someone else took the document.
+            Rtb.SelectAll();
+            Rtb.Copy();
+            SetDirty(false);
+            MessageBox.Show(Window.GetWindow(this)!,
+                $"{Vm.EditingLockedBy} started editing “{_doc.Title}” while this computer could not reach the library, so your latest changes could not be saved.\n\n" +
+                "They are on the clipboard: paste them somewhere safe.", "GDD Studio", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        Rtb.IsReadOnly = readOnly;
+        TitleBox.IsReadOnly = readOnly;
+        AuthorBox.IsReadOnly = readOnly;
+        StageBox.IsEnabled = StatusBox.IsEnabled = FormatBar.IsEnabled = !readOnly;
+        CommandManager.InvalidateRequerySuggested();
     }
 
     /// <summary>Saves pending changes before the document closes. False keeps it open (the save failed and the user said so).</summary>
@@ -100,21 +189,27 @@ public partial class DocumentEditor : UserControl
         return discard;
     }
 
-    /// <param name="quiet">Autosave: a failure shows in the status bar instead of a message box, and is retried at the next change.</param>
+    /// <param name="quiet">Autosave: a failure shows in the status bar instead of a message box, and is retried every few seconds.</param>
     private bool Save(bool quiet = false)
     {
-        if (_doc is null) return false;
+        if (_doc is null || Rtb.IsReadOnly) return false;
         if (string.IsNullOrWhiteSpace(_doc.Title)) _doc.Title = "Untitled document";
         try
         {
-            DocFormat.Fill(_doc, Rtb.Document);
+            DocFormat.Fill(_doc, Theme.IsDark ? PaperCopy() : Rtb.Document);
             Vm.SaveDocument(_doc);
             SetDirty(false);
             return true;
         }
         catch (Exception ex)
         {
-            if (quiet) SavedText.Text = $"Not saved: {ex.Message}";
+            if (quiet)
+            {
+                SavedText.Text = $"Not saved: {ex.Message}";
+                if (ex is DocumentLockedException) return false;
+                _autosaveTimer.Interval = TimeSpan.FromSeconds(5); // the library may be back by then
+                _autosaveTimer.Start();
+            }
             else
                 MessageBox.Show(Window.GetWindow(this)!, $"The document could not be saved:\n\n{ex.Message}", "GDD Studio",
                     MessageBoxButton.OK, MessageBoxImage.Error);
@@ -131,6 +226,7 @@ public partial class DocumentEditor : UserControl
     {
         _dirty = dirty;
         _autosaveTimer.Stop();
+        _autosaveTimer.Interval = TimeSpan.FromSeconds(1.5);
         if (dirty) _autosaveTimer.Start();
         SavedText.Text = _doc is null ? "" : dirty ? "Editing…" : $"All changes saved · {_doc.Updated}";
     }
@@ -195,6 +291,7 @@ public partial class DocumentEditor : UserControl
     /// </summary>
     private bool ClearGuidance(string replacement = "")
     {
+        if (Rtb.IsReadOnly) return false;
         if (GuidanceAtSelection() is not { Parent: Paragraph paragraph } guidance) return false;
         var text = new Run(replacement);
         Rtb.BeginChange();
@@ -261,6 +358,41 @@ public partial class DocumentEditor : UserControl
             ? FontSizesPt.Cast<double?>().FirstOrDefault(pt => Math.Abs(pt!.Value - px * 72 / 96) < 0.3)
             : null;
         _syncing = false;
+        UpdateHelp();
+    }
+
+    // ---------- Writing help ----------
+
+    private void OnHelpVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => UpdateHelp();
+
+    private void OnHideHelp(object sender, RoutedEventArgs e) => Vm.ShowWritingHelp = false;
+
+    /// <summary>Shows the example and the tip of the template section the caret is in.</summary>
+    private void UpdateHelp()
+    {
+        if (_doc is null || !HelpPanel.IsVisible) return;
+        var template = Catalog.Template(_doc.TemplateKey);
+        var section = SectionAtCaret(template);
+        HelpHeading.Text = section?.Heading ?? template.Name;
+        HelpPrompt.Text = section?.Prompt
+            ?? (template.Sections.Length > 0 ? "Click in a section to see an example and a tip for it." : template.Purpose);
+        HelpSection.Visibility = section is null ? Visibility.Collapsed : Visibility.Visible;
+        HelpExample.Text = section?.Example ?? "";
+        HelpTip.Text = section?.Tip ?? "";
+        HelpAdvice.Text = template.Advice;
+    }
+
+    /// <summary>The nearest heading at or before the caret that names a section of the template.</summary>
+    private Knowledge.Section? SectionAtCaret(Template template)
+    {
+        if (template.Sections.Length == 0) return null;
+        DependencyObject? at = Rtb.CaretPosition.Parent;
+        while (at is TextElement { Parent: var parent and not FlowDocument }) at = parent; // the top-level block
+        for (var block = at as Block; block is not null; block = block.PreviousBlock)
+            if (block is Paragraph p && DocFormat.HeadingLevel(p) > 0
+                && Catalog.SectionFor(template, new TextRange(p.ContentStart, p.ContentEnd).Text) is { } section)
+                return section;
+        return null;
     }
 
     private void OnFontFamily(object sender, SelectionChangedEventArgs e)
@@ -298,8 +430,9 @@ public partial class DocumentEditor : UserControl
     private void ShowPalette(FrameworkElement anchor, DependencyProperty property, (string Name, Color Color)[] colors)
     {
         var menu = new ContextMenu { PlacementTarget = anchor, Placement = PlacementMode.Bottom };
-        foreach (var (name, color) in colors)
+        foreach (var (name, paper) in colors)
         {
+            var color = Theme.IsDark ? DocFormat.OnScreen(paper) : paper; // saved back as the paper colour
             var item = new MenuItem
             {
                 Header = name,
@@ -350,30 +483,214 @@ public partial class DocumentEditor : UserControl
         return table;
     }
 
-    private void OnInsertImage(object sender, RoutedEventArgs e)
+    private void OnInsertImage(object sender, RoutedEventArgs e) => PickFiles("Insert pictures", Media.PictureFilter, moodboard: false);
+
+    private void OnInsertMoodboard(object sender, RoutedEventArgs e) => PickFiles("Insert a moodboard: choose its pictures", Media.PictureFilter, moodboard: true);
+
+    private void OnAttachFiles(object sender, RoutedEventArgs e) =>
+        PickFiles("Attach files: videos, sounds, 3D models, PDFs…", "All files|*.*", moodboard: false);
+
+    private void PickFiles(string title, string filter, bool moodboard)
     {
-        var dialog = new OpenFileDialog
-        {
-            Title = "Insert picture",
-            Filter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|All files|*.*",
-        };
+        var dialog = new OpenFileDialog { Title = title, Filter = filter, Multiselect = true };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        if (StoreFiles(() => dialog.FileNames.Select(f => Media.AddFile(Vm.ActiveLibrary, _doc!.ProjectName, f)).ToList()) is { Count: > 0 } items)
+            InsertMedia(items, moodboard);
+    }
+
+    /// <summary>Stores files in the library folder with a wait cursor; a file that can't be stored is reported, and nothing is inserted.</summary>
+    private List<MediaItem>? StoreFiles(Func<List<MediaItem>> store)
+    {
         try
         {
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.CacheOption = BitmapCacheOption.OnLoad; // don't keep the file locked
-            bitmap.UriSource = new Uri(dialog.FileName);
-            bitmap.EndInit();
-            bitmap.Freeze();
-            var image = new Image { Source = bitmap, Width = Math.Min(bitmap.PixelWidth, 640), Stretch = Stretch.Uniform };
-            InsertBlock(new Paragraph(new InlineUIContainer(image)));
+            using (new WaitCursor()) return store();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException
+                                   or System.Runtime.InteropServices.COMException)
         {
-            MessageBox.Show(Window.GetWindow(this)!, $"This picture could not be opened:\n\n{ex.Message}", "GDD Studio",
+            MessageBox.Show(Window.GetWindow(this)!, $"A file could not be added to the library:\n\n{ex.Message}", "GDD Studio",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
+            return null;
         }
+    }
+
+    /// <summary>
+    /// Files each on their own line, or the pictures together in a moodboard, after the caret's paragraph, or in its
+    /// place when it is empty. The caret goes after them.
+    /// </summary>
+    private void InsertMedia(IReadOnlyList<MediaItem> items, bool moodboard)
+    {
+        ClearGuidance();
+        var at = Rtb.CaretPosition.Paragraph;
+        var pictures = items.Where(i => i.IsPicture).ToList();
+        List<Block> blocks = moodboard && pictures.Count > 0
+            ? [DocFormat.Moodboard(pictures), .. items.Where(i => !i.IsPicture).Select(DocFormat.MediaParagraph)]
+            : [.. items.Select(DocFormat.MediaParagraph)];
+        Rtb.BeginChange();
+        foreach (var block in Enumerable.Reverse(blocks)) InsertBlock(block); // each goes right after the caret's paragraph
+        if (at is { NextBlock: not null } && at.Inlines.All(i => i is Run { Text.Length: 0 })) at.SiblingBlocks.Remove(at);
+        Rtb.EndChange();
+        Rtb.CaretPosition = (blocks[^1].NextBlock ?? blocks[^1]).ContentStart;
+    }
+
+    private sealed class WaitCursor : IDisposable
+    {
+        private readonly Cursor? _previous = Mouse.OverrideCursor;
+        public WaitCursor() => Mouse.OverrideCursor = Cursors.Wait;
+        public void Dispose() => Mouse.OverrideCursor = _previous;
+    }
+
+    // ---------- Files on the page: drop, menu, full size ----------
+
+    private void OnPageDragOver(object sender, DragEventArgs e)
+    {
+        if (Rtb.IsReadOnly || !Media.HasFiles(e.Data)) return;
+        e.Effects = DragDropEffects.Copy;
+        e.Handled = true;
+    }
+
+    /// <summary>Dropped files go where they are dropped; several pictures together make a moodboard.</summary>
+    private void OnPageDrop(object sender, DragEventArgs e)
+    {
+        if (Rtb.IsReadOnly || !Media.HasFiles(e.Data)) return;
+        e.Handled = true;
+        var point = e.GetPosition(Rtb);
+        Rtb.CaretPosition = Rtb.GetPositionFromPoint(point, snapToText: true) // on the margins: the start or the end
+            ?? (point.Y < 0 ? Rtb.Document.ContentStart : Rtb.Document.ContentEnd);
+        if (StoreFiles(() => Media.FromData(e.Data, Vm.ActiveLibrary, _doc!.ProjectName)) is { Count: > 0 } items)
+            InsertMedia(items, moodboard: items.Count(i => i.IsPicture) > 1);
+    }
+
+    /// <summary>Double-click: a picture at full size, any other file in its app.</summary>
+    private void OnRtbMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2 && MediaAt(e) is { } image && DocFormat.MediaPath(image) is { } path)
+        {
+            e.Handled = true;
+            if (Media.IsPicture(path)) ShowFullSize(path);
+            else OpenFile(path);
+        }
+    }
+
+    /// <summary>
+    /// The picture or file card under the mouse. Not the event's source: once a click selects a picture, the next clicks
+    /// land on the selection's highlight drawn over it.
+    /// </summary>
+    private Image? MediaAt(MouseEventArgs e)
+    {
+        var point = e.GetPosition(Rtb);
+        return DocFormat.Images(Rtb.Document).FirstOrDefault(i => i.IsVisible && Rtb.IsAncestorOf(i)
+            && i.TransformToAncestor(Rtb).TransformBounds(new Rect(i.RenderSize)).Contains(point));
+    }
+
+    /// <summary>Right-click on a picture or a file: its size, opening it, a copy of it, where it is, and removing it.</summary>
+    private void OnRtbRightMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (MediaAt(e) is not { } image) return;
+        e.Handled = true; // instead of the text menu
+        var path = DocFormat.MediaPath(image);
+        var picture = path is null || Media.IsPicture(path);
+        var editable = !Rtb.IsReadOnly;
+        var inGrid = image.Parent is InlineUIContainer { Parent: Paragraph { Parent: TableCell } };
+        var menu = new ContextMenu { PlacementTarget = image };
+        if (editable && picture && !inGrid)
+        {
+            foreach (var (name, share) in new[] { ("Small", 0.25), ("Medium", 0.5), ("Large", 0.75), ("Page width", 1.0) })
+            {
+                var width = Math.Round(DocFormat.ContentWidth * share);
+                var item = new MenuItem { Header = name, IsCheckable = true, IsChecked = Math.Abs(image.Width - width) < 1 };
+                item.Click += (_, _) =>
+                {
+                    image.Width = width;
+                    image.ClearValue(HeightProperty); // keeps the picture's proportions
+                    SetDirty(true);
+                };
+                menu.Items.Add(item);
+            }
+            menu.Items.Add(new Separator());
+        }
+        if (path is not null)
+        {
+            if (picture) menu.Items.Add(Item("View full size", () => ShowFullSize(path)));
+            menu.Items.Add(Item(picture ? "Open in another app" : "Open", () => OpenFile(path)));
+            if (picture) menu.Items.Add(Item("Copy picture", () => Run(() => Clipboard.SetImage(Media.FullQuality(Vm.ActiveLibrary, path)))));
+            menu.Items.Add(Item("Save a copy as…", () => SaveCopy(path)));
+            if (Vm.ActiveLibrary.MediaFile(path) is { } file)
+                menu.Items.Add(Item("Show in folder", () => Process.Start("explorer.exe", $"/select,\"{file}\"")));
+        }
+        if (editable && image.Parent is InlineUIContainer or BlockUIContainer) // in a line of text, or on its own (pasted by 1.1)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Item(picture ? "Delete picture" : "Remove from the document", () =>
+            {
+                Rtb.BeginChange();
+                if (image.Parent is Inline inline) inline.SiblingInlines?.Remove(inline);
+                else if (image.Parent is Block block) block.SiblingBlocks?.Remove(block);
+                Rtb.EndChange();
+                SetDirty(true);
+            }));
+        }
+        if (menu.Items.Count > 0) menu.IsOpen = true;
+    }
+
+    private static MenuItem Item(string header, Action click)
+    {
+        var item = new MenuItem { Header = header };
+        item.Click += (_, _) => click();
+        return item;
+    }
+
+    private void OpenFile(string path) => Run(() => Media.Open(Vm.ActiveLibrary, path));
+
+    /// <summary>The file itself, copied as it is.</summary>
+    private void SaveCopy(string path)
+    {
+        var extension = Path.GetExtension(path);
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save a copy", FileName = Path.GetFileName(path), DefaultExt = extension, AddExtension = true,
+            Filter = $"{MediaFiles.KindOf(path)} (*{extension})|*{extension}|All files|*.*",
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        Run(() =>
+        {
+            using var data = Vm.ActiveLibrary.OpenMedia(path);
+            using var copy = File.Create(dialog.FileName);
+            data.CopyTo(copy);
+        });
+    }
+
+    /// <summary>Does something with a library file, with a wait cursor; a missing or unreachable file is reported.</summary>
+    private void Run(Action action)
+    {
+        try
+        {
+            using (new WaitCursor()) action();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException
+                                   or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.COMException)
+        {
+            MessageBox.Show(Window.GetWindow(this)!, ex is FileNotFoundException
+                    ? "This file is no longer in the library folder."
+                    : $"This file could not be opened:\n\n{ex.Message}", "GDD Studio", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>The picture at its full size on a dark background, as large as the screen allows. A click or Escape closes it.</summary>
+    private void ShowFullSize(string path)
+    {
+        BitmapSource? bitmap = null;
+        Run(() => bitmap = Media.FullQuality(Vm.ActiveLibrary, path));
+        if (bitmap is null) return;
+        var window = new Window
+        {
+            Title = Path.GetFileName(path), Owner = Window.GetWindow(this), WindowState = WindowState.Maximized, ShowInTaskbar = false,
+            Background = new SolidColorBrush(Color.FromRgb(0x14, 0x14, 0x18)),
+            Content = new Image { Source = bitmap, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(24) },
+        };
+        window.MouseLeftButtonDown += (_, _) => window.Close(); // not on button up: a double-click's last release lands here
+        window.KeyDown += (_, k) => { if (k.Key == Key.Escape) window.Close(); };
+        window.ShowDialog();
     }
 
     /// <summary>Inserts a block after the caret's paragraph, keeping an empty paragraph after it to type into.</summary>
@@ -399,7 +716,8 @@ public partial class DocumentEditor : UserControl
     /// <summary>A copy of the document with its title on top, for files and print.</summary>
     private FlowDocument ExportCopy()
     {
-        var copy = DocFormat.Load(DocFormat.Save(Rtb.Document));
+        var copy = PaperCopy();
+        Media.Show(copy, Vm.ActiveLibrary);
         var d = _doc!;
         var title = DocFormat.Heading(d.Title, 1);
         var meta = string.Join(" · ", new[] { d.ProjectName, d.TypeName, d.StageName, d.StatusText, d.Author, DateTime.Now.ToString("yyyy-MM-dd") }
@@ -430,8 +748,28 @@ public partial class DocumentEditor : UserControl
             var snapshot = new GddDocument
             {
                 Title = _doc!.Title, ProjectName = _doc.ProjectName, TemplateKey = _doc.TemplateKey, StageKey = _doc.StageKey,
-                Status = _doc.Status, Author = _doc.Author, UpdatedUtc = DateTime.UtcNow, Html = DocFormat.ToHtml(Rtb.Document),
+                Status = _doc.Status, Author = _doc.Author, UpdatedUtc = DateTime.UtcNow, Html = DocFormat.ToHtml(PaperCopy()),
             };
+            // The page's pictures and files, copied as they are into a folder beside it, as browsers save a page.
+            var folder = Path.GetFileNameWithoutExtension(path) + " files";
+            var copied = new Dictionary<string, string>();
+            snapshot.Html = MediaFiles.ReplaceUrls(snapshot.Html, media =>
+            {
+                if (copied.TryGetValue(media, out var url)) return url;
+                var name = Path.GetFileName(media);
+                for (var n = 2; copied.ContainsValue($"{Uri.EscapeDataString(folder)}/{Uri.EscapeDataString(name)}"); n++)
+                    name = $"{Path.GetFileNameWithoutExtension(media)} ({n}){Path.GetExtension(media)}";
+                try
+                {
+                    using var data = Vm.ActiveLibrary.OpenMedia(media);
+                    var target = Path.Combine(Path.GetDirectoryName(path)!, folder, name);
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    using var file = File.Create(target);
+                    data.CopyTo(file);
+                }
+                catch (FileNotFoundException) { } // missing from the library: the page shows it missing too
+                return copied[media] = $"{Uri.EscapeDataString(folder)}/{Uri.EscapeDataString(name)}";
+            });
             File.WriteAllText(path, WebPages.Document(snapshot, standalone: true));
         });
     }

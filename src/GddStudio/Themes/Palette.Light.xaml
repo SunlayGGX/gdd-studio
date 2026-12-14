@@ -1,0 +1,30 @@
+<!-- The app's own colours in the light theme. Palette.Dark.xaml has the same keys; Theme swaps them. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="AccentBrush" Color="#FF5B5FEF" />
+    <SolidColorBrush x:Key="OnAccentBrush" Color="White" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#FFEEEFFE" />
+    <SolidColorBrush x:Key="InkBrush" Color="#FF1F1F24" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#FF6B6B78" />
+    <SolidColorBrush x:Key="LineBrush" Color="#FFE4E4EA" />
+    <SolidColorBrush x:Key="InputLineBrush" Color="#FFC9C9D2" />
+    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#FFF7F7FA" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="#FFF0F0F5" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="White" />
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#FFFBFBFD" />
+    <SolidColorBrush x:Key="HoverBrush" Color="#FFE6E6EE" />
+    <SolidColorBrush x:Key="ToolCheckedBrush" Color="#FFDCDDFB" />
+    <SolidColorBrush x:Key="DeskBrush" Color="#FFE9E9EF" />
+    <SolidColorBrush x:Key="PaperBrush" Color="White" />
+    <SolidColorBrush x:Key="PaperLineBrush" Color="#FFD8D8E0" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#FFC62828" />
+    <SolidColorBrush x:Key="NoticeBrush" Color="#FFFFF8E6" />
+    <SolidColorBrush x:Key="ChipBrush" Color="#FFECECF0" />
+    <SolidColorBrush x:Key="ChipTextBrush" Color="#FF77777F" />
+    <SolidColorBrush x:Key="DraftChipBrush" Color="#FFFFF4D6" />
+    <SolidColorBrush x:Key="DraftChipTextBrush" Color="#FF8A5A00" />
+    <SolidColorBrush x:Key="ReviewChipBrush" Color="#FFE0E8FF" />
+    <SolidColorBrush x:Key="ReviewChipTextBrush" Color="#FF2F47B8" />
+    <SolidColorBrush x:Key="ApprovedChipBrush" Color="#FFDCF5E6" />
+    <SolidColorBrush x:Key="ApprovedChipTextBrush" Color="#FF17663A" />
+</ResourceDictionary>

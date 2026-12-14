@@ -14,6 +14,7 @@ public partial class MainWindow : Window
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.EditingDocument)) Editor.Load(vm.EditingDocument);
+            else if (e.PropertyName == nameof(MainViewModel.EditingLockedBy)) Editor.ApplyLock();
         };
     }
 

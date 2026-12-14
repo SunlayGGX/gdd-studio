@@ -92,7 +92,12 @@ public static class WebPages
         article p{margin:0 0 10px}article li p{margin:0}
         article table{margin:8px 0 16px}article td{border:1px solid #c9c9d2;padding:5px 9px;vertical-align:top}
         article tr:first-child td{background:#f3f3f7;font-weight:600}
-        article img{max-width:100%;height:auto}
+        article img,article video{max-width:100%;height:auto}article a img{cursor:zoom-in}
+        article a.file{display:inline-block;margin:2px 0;padding:6px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+        article table.pictures{table-layout:fixed}
+        article table.pictures td{border:0;padding:6px;text-align:center;font-size:12px;color:var(--muted)}
+        article table.pictures tr:first-child td{background:none;font-weight:400}
+        article table.pictures img{width:100%}
         footer{text-align:center;color:var(--muted);font-size:13px;padding:0 0 32px}
         @media print{body{background:#fff}.top,footer{display:none}.doc{border:0;margin:0;padding:0}}
         """;

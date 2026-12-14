@@ -6,8 +6,8 @@
                       Visibility="{Binding HasProject, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Margin="36,28,36,36" MaxWidth="1200">
                 <TextBlock Style="{StaticResource PageTitle}">
-                    <Run Text="Production pipeline" /> <Run Text="·" Foreground="{StaticResource MutedBrush}" />
-                    <Run Text="{Binding SelectedProject.Name, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" />
+                    <Run Text="Production pipeline" /> <Run Text="·" Foreground="{DynamicResource MutedBrush}" />
+                    <Run Text="{Binding SelectedProject.Name, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}" />
                 </TextBlock>
                 <TextBlock Style="{StaticResource PageSubtitle}"
                            Text="Every stage of making a game: what it must achieve, the gate that ends it, and the documents it needs. Status shows the latest document of each type in this project." />
@@ -20,16 +20,16 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- What to do next: the first document of the pipeline not approved yet. -->
-                    <Border Style="{StaticResource Card}" BorderBrush="{StaticResource AccentBrush}" Background="{StaticResource AccentSoftBrush}">
+                    <Border Style="{StaticResource Card}" BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource AccentSoftBrush}">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Style="{StaticResource PrimaryButton}"
                                     Content="{Binding NextStep.ActionText, FallbackValue=Open}"
                                     Visibility="{Binding NextStep, Converter={StaticResource NotNullToVisibility}}"
                                     Command="{Binding OpenDeliverableCommand}" CommandParameter="{Binding NextStep}" />
                             <StackPanel>
-                                <TextBlock Text="NEXT STEP" Style="{StaticResource Caption}" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="NEXT STEP" Style="{StaticResource Caption}" Foreground="{DynamicResource AccentBrush}" />
                                 <TextBlock Text="{Binding NextStepTitle}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,3" />
-                                <TextBlock Text="{Binding NextStepDetail}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                                <TextBlock Text="{Binding NextStepDetail}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -57,8 +57,8 @@
 
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
-                                            <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="14" Width="28" Height="28">
-                                                <TextBlock Text="{Binding Number}" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"
+                                            <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="14" Width="28" Height="28">
+                                                <TextBlock Text="{Binding Number}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Border>
                                             <TextBlock Text="{Binding Stage.Name}" FontSize="19" FontWeight="SemiBold" Margin="10,0,0,0"
@@ -70,13 +70,13 @@
                                                 <DataTemplate>
                                                     <DockPanel Margin="0,2">
                                                         <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="12"
-                                                                   Foreground="{StaticResource AccentBrush}" Margin="0,2,8,0" VerticalAlignment="Top" />
+                                                                   Foreground="{DynamicResource AccentBrush}" Margin="0,2,8,0" VerticalAlignment="Top" />
                                                         <TextBlock Text="{Binding}" TextWrapping="Wrap" />
                                                     </DockPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                        <Border Background="{StaticResource AppBackgroundBrush}" CornerRadius="6" Padding="12,9" Margin="0,12,0,0">
+                                        <Border Background="{DynamicResource AppBackgroundBrush}" CornerRadius="6" Padding="12,9" Margin="0,12,0,0">
                                             <TextBlock TextWrapping="Wrap">
                                                 <Run Text="Exit gate — " FontWeight="SemiBold" /><Run Text="{Binding Stage.Gate, Mode=OneWay}" />
                                             </TextBlock>
@@ -85,13 +85,13 @@
 
                                     <StackPanel Grid.Column="2">
                                         <DockPanel Margin="0,4,0,6">
-                                            <TextBlock Text="{Binding Progress}" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" />
+                                            <TextBlock Text="{Binding Progress}" DockPanel.Dock="Right" Foreground="{DynamicResource MutedBrush}" />
                                             <TextBlock Text="DOCUMENTS" Style="{StaticResource Caption}" />
                                         </DockPanel>
                                         <ItemsControl ItemsSource="{Binding Deliverables}" Focusable="False">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,9">
+                                                    <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,9">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="*" />
@@ -100,7 +100,10 @@
                                                             </Grid.ColumnDefinitions>
                                                             <StackPanel ToolTip="{Binding Template.Purpose}">
                                                                 <TextBlock Text="{Binding Template.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                                <TextBlock Text="{Binding Template.Owner}" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+                                                                <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
+                                                                    <Run Text="{Binding Template.Owner, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}" />
+                                                                    <Run Text="{Binding EditingNote, Mode=OneWay}" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" />
+                                                                </TextBlock>
                                                             </StackPanel>
                                                             <Border Grid.Column="1" Style="{StaticResource StatusChip}">
                                                                 <TextBlock Text="{Binding StatusText}" />
@@ -127,10 +130,12 @@
                     Visibility="{Binding HasProject, Converter={StaticResource Equals}, ConverterParameter=False}">
             <Image Source="/Assets/AppIcon.png" Width="72" Height="72" />
             <TextBlock Text="Welcome to GDD Studio" Style="{StaticResource PageTitle}" HorizontalAlignment="Center" Margin="0,18,0,6" />
-            <TextBlock TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+            <TextBlock TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
                        Text="Create a project for your game. GDD Studio then guides you through every stage of production and the documents each one needs." />
             <Button Content="Create your first project" Command="{Binding NewProjectCommand}" Style="{StaticResource PrimaryButton}"
                     HorizontalAlignment="Center" Margin="0,20,0,0" />
+            <Button Content="New to design documents? Read the guide" Command="{Binding NavigateCommand}" CommandParameter="Guide"
+                    Style="{StaticResource LinkButton}" HorizontalAlignment="Center" Margin="0,14,0,0" />
         </StackPanel>
     </Grid>
 </UserControl>

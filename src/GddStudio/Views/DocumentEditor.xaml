@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
         <!-- ===== Document bar: identity and workflow ===== -->
-        <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1"
+        <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1"
                 Padding="16,10">
             <DockPanel x:Name="Meta">
                 <Button DockPanel.Dock="Left" Style="{StaticResource ToolButton}" Focusable="True" ToolTip="Close document"
@@ -11,13 +11,13 @@
                     <TextBlock Text="&#xE72B;" Style="{StaticResource Icon}" />
                 </Button>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <TextBlock Text="Stage" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="12,0,6,0" />
+                    <TextBlock Text="Stage" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="12,0,6,0" />
                     <ComboBox x:Name="StageBox" DisplayMemberPath="Name" SelectedValuePath="Key" Width="150"
                               SelectedValue="{Binding StageKey}" SelectionChanged="OnMetaChanged" />
-                    <TextBlock Text="Status" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="12,0,6,0" />
+                    <TextBlock Text="Status" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="12,0,6,0" />
                     <ComboBox x:Name="StatusBox" Width="120" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Status}" SelectionChanged="OnStatusChanged" />
-                    <TextBlock Text="Author" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="12,0,6,0" />
-                    <TextBox Text="{Binding Author, UpdateSourceTrigger=PropertyChanged}" Width="130" TextChanged="OnMetaChanged" />
+                    <TextBlock Text="Author" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="12,0,6,0" />
+                    <TextBox x:Name="AuthorBox" Text="{Binding Author, UpdateSourceTrigger=PropertyChanged}" Width="130" TextChanged="OnMetaChanged" />
                     <Button Margin="14,0,0,0" Style="{StaticResource PrimaryButton}" Command="ApplicationCommands.Save"
                             ToolTip="Save (Ctrl+S)">
                         <StackPanel Orientation="Horizontal">
@@ -47,7 +47,7 @@
         </Border>
 
         <!-- ===== Formatting bar ===== -->
-        <Border DockPanel.Dock="Top" Background="#FFFBFBFD" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1"
+        <Border x:Name="FormatBar" DockPanel.Dock="Top" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1"
                 Padding="12,4">
             <WrapPanel FocusManager.IsFocusScope="True">
                 <Button Style="{StaticResource ToolButton}" Command="ApplicationCommands.Undo" CommandTarget="{Binding ElementName=Rtb}" ToolTip="Undo (Ctrl+Z)">
@@ -124,19 +124,37 @@
                 <Button x:Name="TableButton" Style="{StaticResource ToolButton}" Click="OnTableMenu" ToolTip="Insert table">
                     <TextBlock Text="&#xE80A;" Style="{StaticResource Icon}" />
                 </Button>
-                <Button Style="{StaticResource ToolButton}" Click="OnInsertImage" ToolTip="Insert picture">
+                <Button Style="{StaticResource ToolButton}" Click="OnInsertImage"
+                        ToolTip="Insert pictures. You can also paste a screenshot (Ctrl+V) or drag pictures onto the page.">
                     <TextBlock Text="&#xE8B9;" Style="{StaticResource Icon}" />
                 </Button>
+                <Button Style="{StaticResource ToolButton}" Click="OnInsertMoodboard"
+                        ToolTip="Insert a moodboard: several pictures in a grid, with a caption under each">
+                    <TextBlock Text="&#xE8A9;" Style="{StaticResource Icon}" />
+                </Button>
+                <Button Style="{StaticResource ToolButton}" Click="OnAttachFiles"
+                        ToolTip="Attach files: videos, sounds, 3D models, PDFs… They are kept in the library folder; double-click one to open it.">
+                    <TextBlock Text="&#xE723;" Style="{StaticResource Icon}" />
+                </Button>
+                <Border Style="{StaticResource ToolSeparator}" />
+
+                <ToggleButton Style="{StaticResource ToolButton}" IsChecked="{Binding ShowWritingHelp}"
+                              ToolTip="Writing help: an example and a tip for the section you are writing">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xEA80;" Style="{StaticResource Icon}" />
+                        <TextBlock Text="Writing help" Margin="6,0,2,0" />
+                    </StackPanel>
+                </ToggleButton>
             </WrapPanel>
         </Border>
 
         <!-- ===== Status bar ===== -->
-        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0"
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0"
                 Padding="16,5">
             <DockPanel>
-                <TextBlock x:Name="SavedText" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="SavedText" DockPanel.Dock="Right" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center">
+                    <TextBlock Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center">
                         <Run x:Name="WordCountRun" /> <Run Text="·" /> <Run x:Name="TemplateRun" /> <Run Text="·" />
                     </TextBlock>
                     <TextBlock x:Name="TodoText" Margin="4,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" />
@@ -151,18 +169,64 @@
             </DockPanel>
         </Border>
 
+        <!-- ===== Someone else is editing: read along ===== -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource NoticeBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1"
+                Padding="16,9" Visibility="{Binding EditingLockedBy, Converter={StaticResource NotNullToVisibility}}">
+            <TextBlock TextWrapping="Wrap">
+                <Run Text="&#xE72E;" FontFamily="{StaticResource IconFont}" />
+                <Run Text="{Binding EditingLockedBy, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" is editing this document." FontWeight="SemiBold" />
+                <Run Text="You can read along: what they write appears here, and you can edit as soon as they close it." />
+            </TextBlock>
+        </Border>
+
+        <!-- ===== Writing help: the template section under the caret ===== -->
+        <Border x:Name="HelpPanel" DockPanel.Dock="Right" Width="310" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1,0,0,0" IsVisibleChanged="OnHelpVisibleChanged"
+                Visibility="{Binding ShowWritingHelp, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="20,12,10,0">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" ToolTip="Hide writing help" Click="OnHideHelp">
+                        <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="11" />
+                    </Button>
+                    <TextBlock Text="WRITING HELP" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                </DockPanel>
+                <Button DockPanel.Dock="Bottom" Style="{StaticResource LinkButton}" Margin="20,8,20,14" HorizontalAlignment="Left"
+                        Command="{Binding NavigateCommand}" CommandParameter="Guide" Content="Open the guide" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel Margin="20,8,20,10">
+                        <TextBlock x:Name="HelpHeading" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock x:Name="HelpPrompt" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource MutedBrush}" />
+                        <StackPanel x:Name="HelpSection">
+                            <TextBlock Text="Example" FontWeight="SemiBold" Margin="0,16,0,4" />
+                            <Border BorderBrush="{DynamicResource AccentSoftBrush}" BorderThickness="3,0,0,0" Padding="10,0,0,0">
+                                <TextBlock x:Name="HelpExample" TextWrapping="Wrap" FontStyle="Italic" Foreground="{DynamicResource MutedBrush}" />
+                            </Border>
+                            <TextBlock Margin="0,16,0,4" FontWeight="SemiBold">
+                                <Run Text="&#xEA80;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" /> <Run Text="Tip" />
+                            </TextBlock>
+                            <TextBlock x:Name="HelpTip" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Text="About this document" FontWeight="SemiBold" Margin="0,22,0,4" />
+                        <TextBlock x:Name="HelpAdvice" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
         <!-- ===== Page ===== -->
-        <ScrollViewer x:Name="PageScroll" Background="{StaticResource DeskBrush}" VerticalScrollBarVisibility="Auto">
-            <Border Background="White" Width="816" MinHeight="1056" Margin="0,28,0,40" Padding="88,72"
-                    HorizontalAlignment="Center" BorderBrush="#FFD8D8E0" BorderThickness="1">
+        <ScrollViewer x:Name="PageScroll" Background="{DynamicResource DeskBrush}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                      AllowDrop="True" PreviewDragEnter="OnPageDragOver" PreviewDragOver="OnPageDragOver" PreviewDrop="OnPageDrop">
+            <Border x:Name="Page" Background="{DynamicResource PaperBrush}" Width="816" MinHeight="1056" Margin="0,28,0,40" Padding="88,72"
+                    HorizontalAlignment="Center" BorderBrush="{DynamicResource PaperLineBrush}" BorderThickness="1">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="18" ShadowDepth="2" Opacity="0.12" />
                 </Border.Effect>
-                <RichTextBox x:Name="Rtb" BorderThickness="0" Background="Transparent" Padding="0"
+                <RichTextBox x:Name="Rtb" BorderThickness="0" Background="Transparent" CaretBrush="{DynamicResource InkBrush}" Padding="0"
                              AcceptsTab="True" SpellCheck.IsEnabled="True" IsDocumentEnabled="True"
                              VerticalScrollBarVisibility="Disabled"
                              TextChanged="OnTextChanged" SelectionChanged="OnSelectionChanged"
-                             PreviewTextInput="OnRtbTextInput" PreviewKeyDown="OnRtbKeyDown" PreviewMouseLeftButtonUp="OnRtbMouseUp">
+                             PreviewTextInput="OnRtbTextInput" PreviewKeyDown="OnRtbKeyDown" PreviewMouseLeftButtonUp="OnRtbMouseUp"
+                             PreviewMouseLeftButtonDown="OnRtbMouseDown" PreviewMouseRightButtonUp="OnRtbRightMouseUp">
                     <!-- Bare template: the theme's text-box chrome would draw borders inside the page. -->
                     <RichTextBox.Template>
                         <ControlTemplate TargetType="RichTextBox">

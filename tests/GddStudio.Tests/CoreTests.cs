@@ -99,6 +99,27 @@ public class CoreTests
     });
 
     [Fact]
+    public void Dark_page_colours_go_back_to_paper_colours_when_saved() => Sta(() =>
+    {
+        var doc = DocFormat.Load(DocFormat.Save(DocFormat.FromTemplate(Catalog.Template("pitch"), ["Big idea"])));
+        var red = Color.FromRgb(0xC6, 0x28, 0x28);
+        var marked = new Run(" marked") { Foreground = new SolidColorBrush(red), Background = new SolidColorBrush(Color.FromRgb(0xFF, 0xF1, 0x76)) };
+        DocFormat.Paragraphs(doc.Blocks).First(p => DocFormat.HeadingLevel(p) == 0).Inlines.Add(marked);
+        var paperHtml = DocFormat.ToHtml(doc);
+        var todo = DocFormat.GuidanceRuns(doc).Count();
+
+        DocFormat.ShowDark(doc);
+        Assert.Equal(DocFormat.OnScreen(red), ((SolidColorBrush)marked.Foreground).Color);
+        Assert.NotEqual(red, DocFormat.OnScreen(red));
+        Assert.Equal(todo, DocFormat.GuidanceRuns(doc).Count()); // guidance grey reads on both pages
+
+        // What the editor saves in the dark theme: a stored copy given back its paper colours.
+        var saved = DocFormat.Load(DocFormat.Save(doc));
+        DocFormat.ShowLight(saved);
+        Assert.Equal(paperHtml, DocFormat.ToHtml(saved));
+    });
+
+    [Fact]
     public void Images_survive_storage_and_render_inline() => Sta(() =>
     {
         var pixels = BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgra32, null, new byte[16], 8);
@@ -123,9 +144,9 @@ public class CoreTests
                 ProjectId = project.Id, Title = "Pitch", TemplateKey = "pitch", StageKey = "concept",
                 Content = [1, 2, 3], Html = "<p>x</p>", Plain = "grow lunar flowers",
             };
-            lib.Save(doc);
+            lib.Save(doc, "");
             doc.Status = DocStatus.Approved;
-            lib.Save(doc);
+            lib.Save(doc, "");
 
             var found = Assert.Single(lib.GetDocuments(project.Id, "lunar"));
             Assert.Equal(DocStatus.Approved, found.Status);
@@ -141,12 +162,12 @@ public class CoreTests
             lib.SetSetting("port", "9001");
             Assert.Equal("9001", lib.GetSetting("port"));
 
-            lib.DeleteDocument(doc.Id);
+            lib.DeleteDocument(doc.Id, "");
             Assert.Null(lib.GetDocument(doc.Id));
 
-            lib.Save(new GddDocument { ProjectId = project.Id, Title = "GDD", TemplateKey = "gdd", Todo = 3 });
+            lib.Save(new GddDocument { ProjectId = project.Id, Title = "GDD", TemplateKey = "gdd", Todo = 3 }, "");
             Assert.Equal(3, Assert.Single(lib.GetDocuments(project.Id, null)).Todo);
-            lib.DeleteProject(project.Id);
+            lib.DeleteProject(project.Id, "");
             Assert.Empty(lib.GetProjects());
             Assert.Empty(lib.GetDocuments(null, null)); // documents go with their project
         }
@@ -217,7 +238,7 @@ public class CoreTests
         Assert.ThrowsAny<Exception>(() => Updater.Parse("""{"version":"latest"}""", current)); // the caller reports it
     }
 
-    private static void DeleteDb(string path)
+    internal static void DeleteDb(string path)
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         foreach (var f in Directory.GetFiles(Path.GetTempPath(), Path.GetFileName(path) + "*")) File.Delete(f);
@@ -234,7 +255,7 @@ public class CoreTests
     }
 
     /// <summary>WPF documents need an STA thread; xunit runs tests on MTA.</summary>
-    private static void Sta(Action test)
+    internal static void Sta(Action test)
     {
         ExceptionDispatchInfo? failure = null;
         var thread = new Thread(() =>

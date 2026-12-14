@@ -4,7 +4,7 @@
         xmlns:v="clr-namespace:GddStudio.Views"
         Title="GDD Studio" Width="1360" Height="860" MinWidth="1000" MinHeight="620"
         WindowStartupLocation="CenterScreen" Icon="/Assets/AppIcon.ico"
-        Background="{StaticResource AppBackgroundBrush}">
+        Background="{DynamicResource AppBackgroundBrush}">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="250" />
@@ -12,7 +12,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- ===== Sidebar ===== -->
-        <Border Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+        <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
             <DockPanel Margin="14,18,14,14">
                 <StackPanel DockPanel.Dock="Top">
                     <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
@@ -46,7 +46,9 @@
                                  IsChecked="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Documents}" />
                     <RadioButton Style="{StaticResource NavItem}" Tag="&#xE8F1;" Content="Templates"
                                  IsChecked="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Templates}" />
-                    <RadioButton Style="{StaticResource NavItem}" Tag="&#xE774;" Content="Team sharing"
+                    <RadioButton Style="{StaticResource NavItem}" Tag="&#xE736;" Content="Guide"
+                                 IsChecked="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Guide}" />
+                    <RadioButton Style="{StaticResource NavItem}" Tag="&#xE716;" Content="Team"
                                  IsChecked="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Sharing}" />
                     <RadioButton Style="{StaticResource NavItem}" Tag="&#xE713;" Content="Settings"
                                  IsChecked="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Settings}" />
@@ -61,16 +63,16 @@
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom">
-                    <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14"
+                    <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14"
                             Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}"
                             ToolTip="{Binding Update.Notes}">
                         <StackPanel>
                             <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
-                                <Run Text="&#xE896;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource AccentBrush}" />
+                                <Run Text="&#xE896;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" />
                                 <Run Text="{Binding Update.Version, Mode=OneWay, StringFormat='Version {0} is available'}" />
                             </TextBlock>
                             <TextBlock Text="{Binding Update.Notes}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
-                                       Foreground="{StaticResource MutedBrush}" MaxHeight="64" TextTrimming="WordEllipsis" />
+                                       Foreground="{DynamicResource MutedBrush}" MaxHeight="64" TextTrimming="WordEllipsis" />
                             <TextBlock Text="{Binding UpdateStatus}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
                                        Visibility="{Binding Updating, Converter={StaticResource BoolToVisibility}}" />
                             <Button Content="Update now" Command="{Binding InstallUpdateCommand}" Style="{StaticResource PrimaryButton}"
@@ -91,6 +93,7 @@
             <v:PipelineView Visibility="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Pipeline}" />
             <v:DocumentsView Visibility="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Documents}" />
             <v:TemplatesView Visibility="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Templates}" />
+            <v:GuideView Visibility="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Guide}" />
             <v:SharingView Visibility="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Sharing}" />
             <v:SettingsView Visibility="{Binding View, Converter={StaticResource Equals}, ConverterParameter=Settings}" />
             <v:DocumentEditor x:Name="Editor"

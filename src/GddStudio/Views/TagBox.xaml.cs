@@ -65,11 +65,13 @@ public partial class TagBox : UserControl
         var panel = new StackPanel { Orientation = Orientation.Horizontal };
         panel.Children.Add(new TextBlock { Text = tag, VerticalAlignment = VerticalAlignment.Center });
         panel.Children.Add(remove);
-        return new Border
+        var chip = new Border
         {
-            Child = panel, Background = (Brush)FindResource("AccentSoftBrush"), CornerRadius = new CornerRadius(11),
+            Child = panel, CornerRadius = new CornerRadius(11),
             Padding = new Thickness(9, 2, 3, 2), Margin = new Thickness(2, 3, 2, 3), Cursor = Cursors.Arrow,
         };
+        chip.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush"); // follows the theme
+        return chip;
     }
 
     private void SetTags(IEnumerable<string> tags) => Text = Tags.Join(tags);

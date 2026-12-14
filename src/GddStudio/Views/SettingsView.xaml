@@ -4,24 +4,45 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="36,28,36,36" MaxWidth="860" HorizontalAlignment="Left">
             <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
-            <TextBlock Style="{StaticResource PageSubtitle}" Text="Your name, where the library lives, and updates." />
+            <TextBlock Style="{StaticResource PageSubtitle}" Text="Appearance, your name, where the library lives, and updates." />
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Your name" FontWeight="SemiBold" />
-                    <TextBlock Text="Used as the author of the documents you create." Foreground="{StaticResource MutedBrush}" Margin="0,2,0,6" />
+                    <TextBlock Text="Theme" FontWeight="SemiBold" />
+                    <TextBlock Text="Dark is easier on the eyes in a dim room. The document page follows it; exports and prints stay on white paper."
+                               TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,6" />
+                    <ComboBox ItemsSource="{Binding ThemeChoices}" DisplayMemberPath="Name" SelectedValuePath="Key"
+                              SelectedValue="{Binding ThemeChoice}" Width="200" HorizontalAlignment="Left"
+                              AutomationProperties.Name="Theme" />
+
+                    <TextBlock Text="Your name" FontWeight="SemiBold" Margin="0,20,0,0" />
+                    <TextBlock Text="Used as the author of the documents you create." Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,6" />
                     <TextBox Text="{Binding Author, UpdateSourceTrigger=PropertyChanged, Delay=400}" Width="320" HorizontalAlignment="Left"
                              AutomationProperties.Name="Your name" />
 
-                    <TextBlock Text="Library database" FontWeight="SemiBold" Margin="0,20,0,0" />
-                    <TextBlock Text="All projects and documents live in this single file. Back it up with your other project files. Uninstalling or updating GDD Studio keeps it."
-                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,6" />
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Show in Explorer" Margin="8,0,0,0"
-                                Command="{Binding ShowLibraryFileCommand}" />
-                        <TextBox Text="{Binding LibraryPath, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas"
-                                 VerticalContentAlignment="Center" AutomationProperties.Name="Library database" />
-                    </DockPanel>
+                    <TextBlock Text="Library" FontWeight="SemiBold" Margin="0,20,0,0" />
+                    <StackPanel Visibility="{Binding IsLibraryFile, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="The library is this file and the folders beside it: Pictures, Videos, Audio, Models and Files, sorted by project, where every file you add to a document is kept as it is. Back up the whole folder. Uninstalling or updating GDD Studio keeps it."
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,6" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Show in Explorer" Margin="8,0,0,0"
+                                    Command="{Binding ShowLibraryFileCommand}" />
+                            <TextBox Text="{Binding LibraryPath, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas"
+                                     VerticalContentAlignment="Center" AutomationProperties.Name="Library database" />
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="Move the library…" Command="{Binding MoveLibraryCommand}"
+                                    ToolTip="Copies the library into another folder and works there from now on; the old file is kept as a backup" />
+                            <Button Content="Open a library…" Command="{Binding OpenLibraryFileCommand}" Margin="8,0,0,0"
+                                    ToolTip="Works in another library file, such as one a teammate put in a shared folder" />
+                        </StackPanel>
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0" FontSize="12"
+                                   Text="For a team without a host computer, put the library on a NAS or a shared drive: Team page › Library in a shared folder." />
+                    </StackPanel>
+                    <TextBlock TextWrapping="Wrap" Margin="0,2,0,0" Visibility="{Binding IsTeamMember, Converter={StaticResource BoolToVisibility}}">
+                        <Run Text="{Binding LibraryPath, Mode=OneWay}" FontWeight="SemiBold" />
+                        <Run Text="— you joined it on the Team page. Leave it there to work in your own library again." Foreground="{DynamicResource MutedBrush}" />
+                    </TextBlock>
                 </StackPanel>
             </Border>
 
@@ -30,11 +51,11 @@
                 <StackPanel>
                     <TextBlock>
                         <Run Text="{Binding AppVersion, Mode=OneWay}" FontWeight="SemiBold" />
-                        <Run Text="is installed." Foreground="{StaticResource MutedBrush}" />
+                        <Run Text="is installed." Foreground="{DynamicResource MutedBrush}" />
                     </TextBlock>
                     <CheckBox IsChecked="{Binding AutoUpdate}" Margin="0,12,0,0"
                               Content="Check for updates when GDD Studio starts" />
-                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="26,2,0,0" FontSize="12"
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="26,2,0,0" FontSize="12"
                                Text="Reads a small version file from the GDD Studio website. Nothing about you or your documents is sent." />
                     <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                         <Button Content="Check for updates" Command="{Binding CheckForUpdatesCommand}" MinWidth="150" />
@@ -43,13 +64,13 @@
                                 Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Text="{Binding UpdateStatus}" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap" />
                     </StackPanel>
-                    <TextBlock Text="{Binding Update.Notes}" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}"
+                    <TextBlock Text="{Binding Update.Notes}" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}"
                                Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Margin="0,14,0,0">
                         <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://sunlayggx.github.io/gdd-studio/">Website</Hyperlink>
-                        <Run Text="  ·  " Foreground="{StaticResource MutedBrush}" />
+                        <Run Text="  ·  " Foreground="{DynamicResource MutedBrush}" />
                         <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/SunlayGGX/gdd-studio/releases">Release notes</Hyperlink>
-                        <Run Text="  ·  " Foreground="{StaticResource MutedBrush}" />
+                        <Run Text="  ·  " Foreground="{DynamicResource MutedBrush}" />
                         <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/SunlayGGX/gdd-studio/issues">Report a problem</Hyperlink>
                     </TextBlock>
                 </StackPanel>

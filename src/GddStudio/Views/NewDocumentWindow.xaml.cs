@@ -12,6 +12,8 @@ public partial class NewDocumentWindow : Window
         public int Number { get; } = number;
         public string Heading { get; } = section.Heading;
         public string Prompt { get; } = section.Prompt;
+        public string Example { get; } = section.Example;
+        public string Tip { get; } = section.Tip;
         public bool Prefilled { get; } = answer.Length > 0;
         public string Answer { get; set; } = answer;
     }
@@ -38,6 +40,8 @@ public partial class NewDocumentWindow : Window
         InitializeComponent();
         DataContext = this;
     }
+
+    private void OnOpenGuide(object sender, RoutedEventArgs e) => GuideView.ShowWindow(this);
 
     private void OnCreate(object sender, RoutedEventArgs e)
     {

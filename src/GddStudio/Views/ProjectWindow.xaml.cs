@@ -47,6 +47,8 @@ public partial class ProjectWindow : Window
         DialogResult = true;
     }
 
+    private void OnOpenGuide(object sender, RoutedEventArgs e) => GuideView.ShowWindow(this);
+
     private void OnDelete(object sender, RoutedEventArgs e)
     {
         DeleteRequested = true;

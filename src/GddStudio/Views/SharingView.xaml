@@ -1,46 +1,143 @@
 <UserControl x:Class="GddStudio.Views.SharingView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <!-- Not focusable: when the focused box hides (after joining), focus must not land on the page and outline it. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="36,28,36,36" MaxWidth="860" HorizontalAlignment="Left">
-            <TextBlock Text="Team sharing" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Team" Style="{StaticResource PageTitle}" />
             <TextBlock Style="{StaticResource PageSubtitle}"
-                       Text="This computer holds the team's document library. Turn sharing on and collaborators on the same network can read every document in their web browser — nothing to install." />
+                       Text="Write the documents together. One computer holds the library; teammates join it from their GDD Studio and work in it at the same time. Each sees the others' changes within seconds." />
 
-            <Border Style="{StaticResource Card}">
+            <!-- ===== A teammate's library: this computer joined it ===== -->
+            <Border Style="{StaticResource Card}" Visibility="{Binding IsTeamMember, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
-                    <CheckBox IsChecked="{Binding SharingEnabled}" FontWeight="SemiBold"
-                              Content="Share the library on the local network (read-only)" />
-                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                        <TextBlock Text="Port" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <TextBox Text="{Binding Port}" Width="90" />
-                        <TextBlock Text="Change it if another program already uses this port." VerticalAlignment="Center"
-                                   Margin="12,0,0,0" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="{Binding LibraryPath}" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding TeamStatus}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <TextBlock Text="{Binding ShareSummary}" TextWrapping="Wrap" Margin="0,6,0,0" FontWeight="SemiBold"
+                               Foreground="{DynamicResource DangerBrush}"
+                               Visibility="{Binding LibraryOffline, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}"
+                               Text="A document someone is editing opens read-only for the others, and follows their changes until they close it." />
+                    <Button Content="Leave the team library…" Command="{Binding LeaveTeamCommand}" HorizontalAlignment="Left" Margin="0,16,0,0" />
+
+                    <TextBlock Text="New invitation" FontWeight="SemiBold" Margin="0,22,0,0" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,8"
+                               Text="If your teammate made a new invitation (or another teammate invites you), paste it here." />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Join" MinWidth="90" Margin="8,0,0,0" Command="{Binding JoinTeamCommand}" />
+                        <TextBox Text="{Binding JoinText, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas"
+                                 VerticalContentAlignment="Center" AutomationProperties.Name="New invitation">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Command="{Binding JoinTeamCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== This computer's library: share it, or join a teammate's ===== -->
+            <StackPanel Visibility="{Binding IsLibraryFile, Converter={StaticResource BoolToVisibility}}">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Share your library" FontSize="16" FontWeight="SemiBold" />
+                        <CheckBox IsChecked="{Binding SharingEnabled}" Margin="0,12,0,0"
+                                  Content="Share this library with my team on the local network" />
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <TextBlock Text="Port" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <TextBox Text="{Binding Port}" Width="90" AutomationProperties.Name="Port" />
+                            <TextBlock Text="Change it if another program already uses this port." VerticalAlignment="Center"
+                                       Margin="12,0,0,0" Foreground="{DynamicResource MutedBrush}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding ShareStatus}" TextWrapping="Wrap" Margin="0,14,0,0" />
+
+                        <StackPanel Visibility="{Binding SharingEnabled, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Teammates who write" FontWeight="SemiBold" Margin="0,16,0,0" />
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,6"
+                                       Text="Send them this invitation (chat, e-mail…). They paste it in their GDD Studio, on the Team page, to read and write in this library. Keep it within the team: whoever has it can write here." />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="New invitation…" Margin="8,0,0,0" Command="{Binding NewTeamCodeCommand}"
+                                        ToolTip="Makes a new code: teammates who joined with the old invitation must join again" />
+                                <Button DockPanel.Dock="Right" Content="Copy" MinWidth="70" Margin="8,0,0,0" Style="{StaticResource PrimaryButton}"
+                                        Command="{Binding CopyUrlCommand}" CommandParameter="{Binding InvitationText}" />
+                                <TextBox Text="{Binding InvitationText, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas"
+                                         VerticalContentAlignment="Center" AutomationProperties.Name="Invitation" />
+                            </DockPanel>
+
+                            <TextBlock Text="Everyone else reads" FontWeight="SemiBold" Margin="0,18,0,0" />
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,6"
+                                       Text="Anyone on the network can read every document in a web browser, with nothing to install, at one of these addresses. The first time, the browser warns that the connection is not private: the certificate was made by GDD Studio rather than bought from a public authority. Choose Advanced, then Continue." />
+                            <ItemsControl ItemsSource="{Binding ShareUrls}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,4">
+                                            <Button DockPanel.Dock="Right" Content="Copy" MinWidth="70" Margin="8,0,0,0"
+                                                    Command="{Binding DataContext.CopyUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button DockPanel.Dock="Right" Content="Open" MinWidth="70"
+                                                    Command="{Binding DataContext.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                            <TextBox Text="{Binding Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" VerticalContentAlignment="Center" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <Border Background="{DynamicResource NoticeBrush}" CornerRadius="6" Padding="12,10" Margin="0,16,0,0">
+                            <TextBlock TextWrapping="Wrap">
+                                <Run Text="Good to know" FontWeight="SemiBold" />
+                                <LineBreak />
+                                <Run Text="Keep GDD Studio open on this computer while the team works: the library lives here. With a NAS or a shared drive, nobody needs to: see “Library in a shared folder” below." />
+                                <LineBreak />
+                                <Run Text="Everything travels encrypted (HTTPS). The invitation also carries this computer's certificate fingerprint: teammates' apps refuse any other computer that answers in its place." />
+                                <LineBreak />
+                                <Run Text="Teammates must be on the same network (or a VPN such as Tailscale). If they cannot connect, make sure the installer's “Local network sharing” option was selected: it adds the Windows Firewall rule for private and domain networks." />
+                            </TextBlock>
+                        </Border>
                     </StackPanel>
+                </Border>
 
-                    <TextBlock Text="{Binding ShareStatus}" TextWrapping="Wrap" Margin="0,18,0,6" />
-                    <ItemsControl ItemsSource="{Binding ShareUrls}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,4">
-                                    <Button DockPanel.Dock="Right" Content="Copy" MinWidth="70" Margin="8,0,0,0"
-                                            Command="{Binding DataContext.CopyUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" />
-                                    <Button DockPanel.Dock="Right" Content="Open" MinWidth="70"
-                                            Command="{Binding DataContext.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" />
-                                    <TextBox Text="{Binding Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" VerticalContentAlignment="Center" />
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Join a teammate's library" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"
+                                   Text="Paste the invitation your teammate copied from their Team page. You then read and write in their library; your own stays on this computer, and you can go back to it at any time." />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Join" MinWidth="90" Margin="8,0,0,0" Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding JoinTeamCommand}" />
+                            <TextBox Text="{Binding JoinText, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas"
+                                     VerticalContentAlignment="Center" AutomationProperties.Name="Invitation to join">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding JoinTeamCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                        </DockPanel>
+                        <TextBlock Text="{Binding TeamStatus}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
-                    <Border Background="#FFFFF8E6" CornerRadius="6" Padding="12,10" Margin="0,16,0,0">
-                        <TextBlock TextWrapping="Wrap">
-                            <Run Text="Who can see the documents?" FontWeight="SemiBold" />
-                            <Run Text="Anyone on your local network who can reach this computer, while sharing is on. Nobody can modify documents from the browser. If collaborators cannot connect, make sure the installer's “Local network sharing” option was selected (it adds a Windows Firewall rule for your private and domain networks)." />
-                        </TextBlock>
-                    </Border>
+            <!-- ===== Library in a shared folder: every app opens the same file, no host ===== -->
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="Library in a shared folder" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"
+                               Text="A NAS, a file server or a network drive: everyone enters the same address and works in the library there at the same time, and no computer needs to keep GDD Studio open. If the folder has no library yet, GDD Studio offers to move yours there." />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Connect" MinWidth="90" Margin="8,0,0,0" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding ConnectSharedFolderCommand}" />
+                        <Button DockPanel.Dock="Right" Content="Browse…" Margin="8,0,0,0" Command="{Binding BrowseSharedFolderCommand}" />
+                        <TextBox Text="{Binding SharedFolderPath, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas"
+                                 VerticalContentAlignment="Center" AutomationProperties.Name="Shared folder address"
+                                 ToolTip="\\NAS\GDD, \\server\share\folder or Z:\GDD">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Command="{Binding ConnectSharedFolderCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                    </DockPanel>
+                    <TextBlock Text="{Binding SharedFolderStatus}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,6,0,0"
+                               Text="Windows asks for the folder's user name and password the first time, and remembers them. Cloud folders (OneDrive, Dropbox, Google Drive) are not shared live: avoid them for a team." />
                 </StackPanel>
             </Border>
         </StackPanel>

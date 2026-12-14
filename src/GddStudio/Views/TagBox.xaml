@@ -2,14 +2,14 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
-        <Border x:Name="Frame" Background="White" BorderThickness="1" CornerRadius="4" Padding="4,2" MinHeight="32"
+        <Border x:Name="Frame" Background="{DynamicResource SurfaceBrush}" BorderThickness="1" CornerRadius="4" Padding="4,2" MinHeight="32"
                 Cursor="IBeam" MouseLeftButtonDown="OnFrameClick">
             <Border.Style>
                 <Style TargetType="Border">
-                    <Setter Property="BorderBrush" Value="#FFC9C9D2" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource InputLineBrush}" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
-                            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -32,7 +32,7 @@
 
         <Popup x:Name="Suggest" PlacementTarget="{Binding ElementName=Frame}" Placement="Bottom" StaysOpen="True"
                AllowsTransparency="True" Width="{Binding ActualWidth, ElementName=Frame}">
-            <Border Background="White" BorderBrush="#FFC9C9D2" BorderThickness="1" CornerRadius="4" Margin="0,2,0,8">
+            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource InputLineBrush}" BorderThickness="1" CornerRadius="4" Margin="0,2,0,8">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.15" />
                 </Border.Effect>

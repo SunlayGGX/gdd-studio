@@ -25,6 +25,8 @@ public sealed class GddDocument
     public DateTime UpdatedUtc { get; set; }
     /// <summary>Sections still showing their template guidance; null for documents not saved since 1.0.</summary>
     public int? Todo { get; set; }
+    /// <summary>Who else has the document open for writing; empty when nobody does (lists only).</summary>
+    public string EditingBy { get; set; } = "";
 
     /// <summary>The editor's FlowDocument, as a XamlPackage (keeps images).</summary>
     public byte[]? Content { get; set; }
@@ -45,6 +47,7 @@ public sealed record Deliverable(Template Template, GddDocument? Doc)
 {
     public string StatusText => Doc?.StatusText ?? "Missing";
     public string ActionText => Doc is null ? "Create" : "Open";
+    public string EditingNote => Doc?.EditingBy is { Length: > 0 } who ? $"·  {who} is editing" : "";
 }
 
 public sealed record StageProgress(int Number, Stage Stage, IReadOnlyList<Deliverable> Deliverables)
